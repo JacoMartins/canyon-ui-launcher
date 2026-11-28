@@ -54,6 +54,9 @@ class DrawerModel(
      */
     var searchOnly by mutableStateOf(false)
 
+    /** A music search app is set: the field shows its button. */
+    var music by mutableStateOf(false)
+
     /** Bumped to put the cursor in the search field and show the keyboard. */
     var focusRequests by mutableIntStateOf(0)
 

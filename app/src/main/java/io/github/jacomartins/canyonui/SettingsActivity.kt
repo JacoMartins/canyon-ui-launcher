@@ -119,6 +119,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
     var showPacks by remember { mutableStateOf(false) }
     var showSwipeUp by remember { mutableStateOf(false) }
     var showWallpaperApp by remember { mutableStateOf(false) }
+    var showMusicApp by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -244,6 +245,14 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
                     )
                     Text(stringResource(R.string.search_bar_opacity_summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+            row {
+                ListRow(
+                    stringResource(R.string.music_search_app), R.drawable.ph_music_notes, Tiles.Pink,
+                    subtitle = stringResource(R.string.music_search_app_summary),
+                    value = s.musicSearchTarget?.let { targetLabel(context, it) } ?: stringResource(R.string.music_search_none),
+                    onClick = { showMusicApp = true },
+                )
             }
             row {
                 ListRow(
@@ -468,6 +477,18 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
         )
     }
     if (showHidden) HiddenAppsDialog(hiddenModel, onDismiss = { showHidden = false })
+    if (showMusicApp) {
+        AppTargetPicker(
+            title = stringResource(R.string.music_search_app),
+            noneLabel = stringResource(R.string.music_search_none),
+            specialHeader = stringResource(R.string.music_search_apps),
+            actions = io.github.jacomartins.canyonui.ui.settings.MUSIC_ACTIONS,
+            selected = s.musicSearchTarget,
+            apps = apps,
+            onSelect = { scope.launch { store.setMusicSearchTarget(it) }; showMusicApp = false },
+            onDismiss = { showMusicApp = false },
+        )
+    }
     if (showWallpaperApp) {
         AppTargetPicker(
             title = stringResource(R.string.wallpaper_app),

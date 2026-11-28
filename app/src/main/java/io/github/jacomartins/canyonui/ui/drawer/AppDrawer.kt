@@ -132,6 +132,9 @@ interface DrawerActions {
     /** Null when no speech recognizer is installed (the mic button is then hidden). */
     val voiceSearch: (() -> Unit)?
 
+    /** Opens the music search app set in settings (the button shows only when one is). */
+    fun musicSearch()
+
     // Canyon search's other results.
     fun openShortcut(shortcut: io.github.jacomartins.canyonui.search.ShortcutResult, bounds: Rect?)
     /** Opens another app's screen (settings page, contact, web search...); says so if none can. */
@@ -322,6 +325,7 @@ fun AppDrawer(model: DrawerModel, touch: DragLayer.DrawerTouchState, actions: Dr
         SearchPill(
             model = model,
             voiceSearch = actions.voiceSearch,
+            musicSearch = actions::musicSearch,
             onGo = { goScope.launch { openTop(model, actions) } },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -390,6 +394,7 @@ private fun TopBar(onShowHidden: () -> Unit, onSettings: () -> Unit, showMenu: (
 private fun SearchPill(
     model: DrawerModel,
     voiceSearch: (() -> Unit)?,
+    musicSearch: () -> Unit,
     onGo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -416,7 +421,7 @@ private fun SearchPill(
     val imeInsets = WindowInsets.ime
     val navInsets = WindowInsets.navigationBars
     val darkTheme = io.github.jacomartins.canyonui.ui.design.isDarkSurface()
-    val pillFill = io.github.jacomartins.canyonui.ui.design.searchBarFill()
+    val pillFill = io.github.jacomartins.canyonui.ui.design.searchBarFill(ownField = homeBar == null)
     val pillContent = io.github.jacomartins.canyonui.ui.design.searchBarContent()
     // The text as home's bar draws it (16sp medium, centred by the font itself, no extra
     // letter spacing), so the bar and this field look the same.
@@ -515,8 +520,18 @@ private fun SearchPill(
                 model.query.isNotEmpty() -> IconButton(onClick = { model.query = "" }, modifier = Modifier.padding(end = 8.dp)) {
                     Icon(painterResource(R.drawable.ph_close), contentDescription = stringResource(R.string.clear_search), tint = pillContent, modifier = Modifier.size(20.dp))
                 }
-                voiceSearch != null -> IconButton(onClick = voiceSearch, modifier = Modifier.padding(end = 4.dp)) {
-                    Icon(painterResource(R.drawable.ph_mic_fill), contentDescription = stringResource(R.string.voice_search), tint = Color(io.github.jacomartins.canyonui.ui.design.searchBarMic(pillContent.toArgb())), modifier = Modifier.size(20.dp))
+                voiceSearch != null || model.music -> Row(Modifier.padding(end = 4.dp)) {
+                    val iconTint = Color(io.github.jacomartins.canyonui.ui.design.searchBarMic(pillContent.toArgb()))
+                    if (model.music) {
+                        IconButton(onClick = musicSearch) {
+                            Icon(painterResource(R.drawable.ph_music_notes_fill), contentDescription = stringResource(R.string.music_search), tint = iconTint, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    if (voiceSearch != null) {
+                        IconButton(onClick = voiceSearch) {
+                            Icon(painterResource(R.drawable.ph_mic_fill), contentDescription = stringResource(R.string.voice_search), tint = iconTint, modifier = Modifier.size(20.dp))
+                        }
+                    }
                 }
                 else -> Spacer(Modifier.width(20.dp))
             }

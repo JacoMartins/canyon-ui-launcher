@@ -115,6 +115,8 @@ data class LauncherSettings(
     val swipeUpTarget: String? = null,
     /** What the Wallpaper button opens (like [swipeUpTarget]); null = Canyon UI's own chooser. */
     val wallpaperTarget: String? = null,
+    /** The app the search bars' music button opens (an [io.github.jacomartins.canyonui.ui.settings.AppTarget] key); null hides the button. */
+    val musicSearchTarget: String? = null,
     /** Widget providers (flattened component names) drawn without the ring, chosen per widget. */
     val noOutlineWidgets: Set<String> = emptySet(),
     /** Widget stacks (ids) that turn to their next widget on their own. */
@@ -176,6 +178,7 @@ class SettingsStore(private val context: Context) {
         val PENDING_SEARCH_WIDGET = booleanPreferencesKey("pending_search_widget")
         val SWIPE_UP_TARGET = stringPreferencesKey("swipe_up_target")
         val WALLPAPER_TARGET = stringPreferencesKey("wallpaper_target")
+        val MUSIC_SEARCH_TARGET = stringPreferencesKey("music_search_target")
         val NO_OUTLINE_WIDGETS = stringSetPreferencesKey("no_outline_widgets")
         val SLIDESHOW_STACKS = stringSetPreferencesKey("slideshow_stacks")
         val PAIR_FOLDERS = stringSetPreferencesKey("pair_folders")
@@ -234,6 +237,7 @@ class SettingsStore(private val context: Context) {
             pendingSearchWidget = p[Keys.PENDING_SEARCH_WIDGET] ?: false,
             swipeUpTarget = p[Keys.SWIPE_UP_TARGET],
             wallpaperTarget = p[Keys.WALLPAPER_TARGET],
+            musicSearchTarget = p[Keys.MUSIC_SEARCH_TARGET],
             noOutlineWidgets = p[Keys.NO_OUTLINE_WIDGETS] ?: emptySet(),
             slideshowStacks = p[Keys.SLIDESHOW_STACKS] ?: emptySet(),
             pairFolders = p[Keys.PAIR_FOLDERS] ?: emptySet(),
@@ -352,6 +356,10 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit { if (target == null) it.remove(Keys.SWIPE_UP_TARGET) else it[Keys.SWIPE_UP_TARGET] = target }
     }
 
+
+    suspend fun setMusicSearchTarget(target: String?) {
+        context.dataStore.edit { if (target == null) it.remove(Keys.MUSIC_SEARCH_TARGET) else it[Keys.MUSIC_SEARCH_TARGET] = target }
+    }
 
     suspend fun setWallpaperTarget(target: String?) {
         context.dataStore.edit { if (target == null) it.remove(Keys.WALLPAPER_TARGET) else it[Keys.WALLPAPER_TARGET] = target }

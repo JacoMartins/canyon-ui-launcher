@@ -66,6 +66,9 @@ val SEARCH_ACTIONS = listOf("android.search.action.GLOBAL_SEARCH", Intent.ACTION
 /** Apps that set wallpapers, including ones without an app icon. */
 val WALLPAPER_ACTIONS = listOf(Intent.ACTION_SET_WALLPAPER, android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)
 
+/** Apps that name the song playing (Google's sound search answers this one). */
+val MUSIC_ACTIONS = listOf("com.google.android.googlequicksearchbox.MUSIC_SEARCH")
+
 /** A target typed as a package name ("pkg:" + package), for apps without an icon to pick. */
 const val PACKAGE_TARGET = "pkg:"
 

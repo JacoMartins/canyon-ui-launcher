@@ -41,10 +41,17 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
     // Bold here (asked for, the one exception to the regular icons), as in the search field.
     private val icon = ContextCompat.getDrawable(context, R.drawable.ph_search_bold)!!.mutate()
     private val mic = ContextCompat.getDrawable(context, R.drawable.ph_mic_fill)!!.mutate()
+    private val note = ContextCompat.getDrawable(context, R.drawable.ph_music_notes_fill)!!.mutate()
     private val label = resources.getString(R.string.search)
 
     /** Shows the microphone (when the phone has voice search). */
     var voice = false
+        set(value) {
+            if (field != value) { field = value; invalidate() }
+        }
+
+    /** Shows the music search button (when a music search app is set in settings). */
+    var music = false
         set(value) {
             if (field != value) { field = value; invalidate() }
         }
@@ -86,7 +93,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         solid = dark
         this.fill.color = fill
         applyContent(content)
-        mic.colorFilter = PorterDuffColorFilter(io.github.jacomartins.canyonui.ui.design.searchBarMic(content), PorterDuff.Mode.SRC_IN)
+        PorterDuffColorFilter(io.github.jacomartins.canyonui.ui.design.searchBarMic(content), PorterDuff.Mode.SRC_IN).let { mic.colorFilter = it; note.colorFilter = it }
         invalidate()
     }
 
@@ -94,6 +101,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         text.color = color
         val filter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
         mic.colorFilter = filter
+        note.colorFilter = filter
     }
 
     // The search icon: white, then the gradient laid over it (kept to its shape).
@@ -128,6 +136,13 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
 
     /** Whether the last tap was on the microphone. */
     fun tappedMic(): Boolean = voice && lastTouchX >= width - MIC_AREA_DP * d
+
+    /** Whether the last tap was on the music button (left of the microphone, or in its place). */
+    fun tappedMusic(): Boolean {
+        if (!music) return false
+        val end = if (voice) width - MIC_AREA_DP * d else width.toFloat()
+        return lastTouchX >= end - (if (voice) MUSIC_AREA_DP else MIC_AREA_DP) * d && lastTouchX < end
+    }
 
     @SuppressLint("ClickableViewAccessibility") // Only notes where the tap was; the click is the usual one.
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -164,10 +179,19 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
             mic.setBounds(right - size, top, right, top + size)
             mic.draw(canvas)
         }
+        if (music) {
+            // Left of the microphone (16dp between them), or in its place without one.
+            val size = (20 * d).roundToInt()
+            val top = (height - size) / 2
+            val right = width - (18 * d).toInt() - if (voice) size + (16 * d).roundToInt() else 0
+            note.setBounds(right - size, top, right, top + size)
+            note.draw(canvas)
+        }
     }
 
     private companion object {
         const val MIC_AREA_DP = 56
+        const val MUSIC_AREA_DP = 40
 
         /** Home's bar keeps this much of the field's opacity. */
     }

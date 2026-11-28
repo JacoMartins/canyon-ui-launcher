@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.dp
  * "Search"-style text.
  */
 
+/** The least opacity of a search field that is not home's bar ([searchBarFill]). */
+private const val OWN_FIELD_OPACITY = 0.92f
+
 /** How much darker than the theme's highest container the bar is in light mode. */
 private const val DARKEN_LIGHT = 0.12f
 
@@ -32,8 +35,12 @@ object SearchBarLook {
  * own), a light field in light mode; both at the "Search bar opacity" setting.
  */
 @Composable
-fun searchBarFill(): Color {
-    val opacity = SearchBarLook.opacity.collectAsState().value
+fun searchBarFill(ownField: Boolean = false): Color {
+    // The Apps screen's or search's own field (home's bar off, or a widget in its place) sits
+    // over lists that scroll under it: it stays nearly solid whatever the setting, or the rows
+    // show through its text.
+    val set = SearchBarLook.opacity.collectAsState().value
+    val opacity = if (ownField) maxOf(set, OWN_FIELD_OPACITY) else set
     return if (isDarkSurface()) Color.Black.copy(alpha = opacity)
     else lerp(MaterialTheme.colorScheme.surfaceContainerHighest, Color.Black, DARKEN_LIGHT).copy(alpha = opacity)
 }

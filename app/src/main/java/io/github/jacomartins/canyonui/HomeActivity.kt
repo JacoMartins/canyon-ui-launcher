@@ -186,6 +186,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     private var fullCellWidgetSizes = true
     private var bigSamsungWidgets = true
     private var wallpaperTarget: String? = null
+    private var musicTarget: String? = null
     private var lockTaps = 0
     private var badgeMode = "numbers"
     private var tapCount = 0
@@ -247,6 +248,12 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     private var voiceOnHome = false
 
     /** The microphone on home's search bar. */
+    /** The search bars' music button: opens the music search app set in settings. */
+    override fun musicSearch() {
+        if (ui.editMode) { exitEditMode(); return }
+        musicTarget?.let { openTarget(it, io.github.jacomartins.canyonui.ui.settings.MUSIC_ACTIONS) }
+    }
+
     private fun voiceFromHome() {
         if (ui.editMode) { exitEditMode(); return }
         voiceOnHome = true
@@ -476,7 +483,13 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         home.hotseat.alpha = 0f
         home.indicator.alpha = 0f
         home.workspace.onScroll = home.indicator::setPosition
-        home.searchBar.setOnClickListener { if (home.searchBar.tappedMic()) voiceFromHome() else openHomeSearch() }
+        home.searchBar.setOnClickListener {
+            when {
+                home.searchBar.tappedMusic() -> musicSearch()
+                home.searchBar.tappedMic() -> voiceFromHome()
+                else -> openHomeSearch()
+            }
+        }
         home.searchBar.voice = voiceSearch != null
         // The search field rests where home's bar is (its size too): told whenever the bar moves.
         home.searchBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateBarGeometry() }
@@ -624,6 +637,9 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
                     }
                     updateDrawerGesture()
                     wallpaperTarget = s.wallpaperTarget
+                    musicTarget = s.musicSearchTarget
+                    home.searchBar.music = musicTarget != null
+                    drawerModel.music = musicTarget != null
                     lockTaps = s.lockTaps
                     if (badgeMode != s.badges) {
                         badgeMode = s.badges
