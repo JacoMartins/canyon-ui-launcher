@@ -524,7 +524,7 @@ private fun SearchPill(
                     val iconTint = Color(io.github.jacomartins.canyonui.ui.design.searchBarMic(pillContent.toArgb()))
                     if (model.music) {
                         IconButton(onClick = musicSearch) {
-                            Icon(painterResource(R.drawable.ph_music_notes_fill), contentDescription = stringResource(R.string.music_search), tint = iconTint, modifier = Modifier.size(20.dp))
+                            Icon(painterResource(R.drawable.ph_waveform), contentDescription = stringResource(R.string.music_search), tint = iconTint, modifier = Modifier.size(20.dp))
                         }
                     }
                     if (voiceSearch != null) {

@@ -248,7 +248,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
             }
             row {
                 ListRow(
-                    stringResource(R.string.music_search_app), R.drawable.ph_music_notes, Tiles.Pink,
+                    stringResource(R.string.music_search_app), R.drawable.ph_waveform, Tiles.Pink,
                     subtitle = stringResource(R.string.music_search_app_summary),
                     value = s.musicSearchTarget?.let { targetLabel(context, it) } ?: stringResource(R.string.music_search_none),
                     onClick = { showMusicApp = true },

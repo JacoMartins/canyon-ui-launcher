@@ -41,7 +41,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
     // Bold here (asked for, the one exception to the regular icons), as in the search field.
     private val icon = ContextCompat.getDrawable(context, R.drawable.ph_search_bold)!!.mutate()
     private val mic = ContextCompat.getDrawable(context, R.drawable.ph_mic_fill)!!.mutate()
-    private val note = ContextCompat.getDrawable(context, R.drawable.ph_music_notes_fill)!!.mutate()
+    private val note = ContextCompat.getDrawable(context, R.drawable.ph_waveform)!!.mutate()
     private val label = resources.getString(R.string.search)
 
     /** Shows the microphone (when the phone has voice search). */
