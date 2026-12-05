@@ -336,13 +336,20 @@ class SearchModel(
             calendarAllowed.value = false
             emptyList()
         }
-        val matching = events.filter { e -> rest.isEmpty() || rest in AppSearch.normalize(e.title) || rest in AppSearch.normalize(e.location) }
-        return matching.take(MAX_EVENT_RIDES).map { e ->
+        // Only places a ride can go to: full addresses first, then place names (marked, since the
+        // ride app has to find them); meeting links, "online", rooms and the like are left out.
+        val matching = events
+            .filter { e -> rest.isEmpty() || rest in AppSearch.normalize(e.title) || rest in AppSearch.normalize(e.location) }
+            .map { it to QueryKind.place(it.location) }
+            .filter { it.second != QueryKind.Place.NONE }
+            .sortedBy { it.second.ordinal }
+        return matching.take(MAX_EVENT_RIDES).map { (e, place) ->
             val time = android.text.format.DateUtils.formatDateTime(
                 app, e.begin,
                 android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_WEEKDAY or android.text.format.DateUtils.FORMAT_SHOW_TIME,
             )
-            QuickAction(str(R.string.action_ride_event, appLabel, e.title), "$time · ${e.location}", R.drawable.ph_calendar, run = open(link.intent(e.location)), key = "ride-event:${link.pkg}")
+            val where = if (place == QueryKind.Place.NAME) str(R.string.ride_place_check, e.location) else e.location
+            QuickAction(str(R.string.action_ride_event, appLabel, e.title), "$time · $where", R.drawable.ph_calendar, run = open(link.intent(e.location)), key = "ride-event:${link.pkg}")
         } to rest
     }
 

@@ -31,4 +31,24 @@ class QueryKindTest {
         assertNull(QueryKind.url("ana@example.com"))
         assertNull(QueryKind.url("camera"))
     }
+
+    @Test fun eventPlaces() {
+        val address = QueryKind.Place.ADDRESS
+        val name = QueryKind.Place.NAME
+        val none = QueryKind.Place.NONE
+        assertEquals(address, QueryKind.place("Rua Augusta, 1500 - São Paulo"))
+        assertEquals(address, QueryKind.place("UNIFOR - Av. Washington Soares, 1321 - Edson Queiroz, Fortaleza - CE, 60811-905"))
+        assertEquals(address, QueryKind.place("Shopping Iguatemi, Fortaleza - CE, 60135-900"))
+        assertEquals(address, QueryKind.place("1600 Amphitheatre Parkway, Mountain View"))
+        assertEquals(name, QueryKind.place("Shopping Iguatemi Fortaleza"))
+        assertEquals(name, QueryKind.place("Aeroporto de Fortaleza"))
+        assertEquals(none, QueryKind.place("https://meet.google.com/abc-defg-hij"))
+        assertEquals(none, QueryKind.place("Zoom"))
+        assertEquals(none, QueryKind.place("Microsoft Teams Meeting"))
+        assertEquals(none, QueryKind.place("Online"))
+        assertEquals(none, QueryKind.place("Casa"))
+        assertEquals(none, QueryKind.place("Sala 3"))
+        assertEquals(none, QueryKind.place("B12"))
+        assertEquals(none, QueryKind.place("+55 85 99999-0000"))
+    }
 }

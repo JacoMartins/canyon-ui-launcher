@@ -39,6 +39,48 @@ object QueryKind {
         return t.takeIf { STREET_FIRST.matches(it) || NUMBER_FIRST.matches(it) || POSTCODE.containsMatchIn(it) }
     }
 
+    /** How good a calendar event's place is as a ride destination ([place]). */
+    enum class Place {
+        /** A street with a number, or a postcode: the ride can go straight there. */
+        ADDRESS,
+
+        /** A place's name ("Shopping Iguatemi"): the ride app may find it; worth a check. */
+        NAME,
+
+        /** No place to ride to: a meeting link, "online", "home", a phone number, too short. */
+        NONE,
+    }
+
+    // A street type followed later by a number anywhere in the text ("UNIFOR - Av. Washington
+    // Soares, 1321 - Fortaleza"): calendar places often start with the place's name.
+    private val STREET_ANYWHERE = Regex(
+        """(?:^|[\s,;(-])(?:rua|r\.|avenida|av\.?|alameda|al\.|travessa|tv\.|estrada|rodovia|rod\.|pra[cç]a|largo|""" +
+            """street|st\.|avenue|ave\.?|road|rd\.|boulevard|blvd\.?|calle|carrera)\s+[^\d]{2,60}?\d+""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    // Not a place at all: online meetings and words for "nowhere in particular".
+    private val NOT_A_PLACE = Regex(
+        """(?:https?://|www\.|zoom|meet\.google|google meet|teams|microsoft teams|webex|discord|skype|whatsapp|""" +
+            """\bonline\b|\bremot[oe]\b|\bvirtual\b|\bcall\b|\bliga[cç][aã]o\b|\bvideo ?chamada\b)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val NOWHERE = setOf("home", "casa", "work", "trabalho", "office", "escritorio", "escritório", "tbd", "a definir", "-", "?")
+
+    /**
+     * Whether an event's [location] can be a ride's destination, offline and by its shape only
+     * (nothing is looked up: Canyon has no network access). Rough by nature.
+     */
+    fun place(location: String): Place {
+        val t = location.trim()
+        if (t.lowercase() in NOWHERE || NOT_A_PLACE.containsMatchIn(t) || phone(t) != null || email(t) != null) return Place.NONE
+        if (address(t) != null || STREET_ANYWHERE.containsMatchIn(t)) return Place.ADDRESS
+        // A name needs some letters to be found by ("A1" or "Sala 3" is a room, not a place).
+        val letters = t.count { it.isLetter() }
+        if (letters < 4 || Regex("""^(?:sala|room|lab|bloco|block|andar|floor)\b""", RegexOption.IGNORE_CASE).containsMatchIn(t)) return Place.NONE
+        return Place.NAME
+    }
+
     fun email(q: String): String? = q.trim().takeIf { EMAIL.matches(it) }
 
     /** A web address to open, with "https://" added when missing. */
