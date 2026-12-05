@@ -328,6 +328,8 @@
     <string name="action_timer">Iniciar um timer de %1$s</string>
     <string name="action_alarm">Criar um alarme para %1$s</string>
     <string name="action_allow_contacts">Permitir contatos para encontrar “%1$s”</string>
+    <string name="action_ride_event">%1$s até %2$s</string>
+    <string name="action_allow_calendar">Permitir agenda para ir aos seus eventos</string>
     <string name="action_ride">Corrida até %1$s</string>
     <string name="action_drive">Dirigir até %1$s</string>
     <string name="action_in_app">Buscar “%1$s” no %2$s</string>

@@ -20,6 +20,8 @@
         android:maxSdkVersion="32" />
     <!-- Canyon search shows matching contacts once the user allows it from the results (optional). -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- "uber to" offers the calendar's coming events that have an address, once allowed (optional). -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- "call ana" + Go places the call; asked the first time (otherwise the dialer opens). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />

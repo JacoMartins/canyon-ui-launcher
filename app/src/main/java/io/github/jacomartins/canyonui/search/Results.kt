@@ -101,6 +101,7 @@ class QuickAction(
         class Call(val number: String) : Run
         class Shortcut(val shortcut: ShortcutResult) : Run
         data object AllowContacts : Run
+        data object AllowCalendar : Run
     }
 }
 

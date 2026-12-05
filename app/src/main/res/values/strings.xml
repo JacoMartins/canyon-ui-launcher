@@ -329,6 +329,8 @@
     <string name="action_timer">Start a %1$s timer</string>
     <string name="action_alarm">Set an alarm for %1$s</string>
     <string name="action_allow_contacts">Allow contacts to find “%1$s”</string>
+    <string name="action_ride_event">%1$s to %2$s</string>
+    <string name="action_allow_calendar">Allow calendar to ride to your events</string>
     <string name="action_ride">Ride to %1$s</string>
     <string name="action_drive">Drive to %1$s</string>
     <string name="action_in_app">Search “%1$s” in %2$s</string>

@@ -96,6 +96,7 @@ fun runAction(a: QuickAction, bounds: Rect?, actions: DrawerActions) {
         is QuickAction.Run.Call -> actions.placeCall(run.number)
         is QuickAction.Run.Shortcut -> actions.openShortcut(run.shortcut, bounds)
         QuickAction.Run.AllowContacts -> actions.requestContacts()
+        QuickAction.Run.AllowCalendar -> actions.requestCalendar()
     }
 }
 

@@ -310,6 +310,9 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
 
     override fun requestContacts() = contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
 
+    // The same refresh: "uber to" then lists the calendar's events with a place.
+    override fun requestCalendar() = contactsPermission.launch(android.Manifest.permission.READ_CALENDAR)
+
     private val captureConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val data = r.data
         if (r.resultCode != RESULT_OK || data == null) return@registerForActivityResult

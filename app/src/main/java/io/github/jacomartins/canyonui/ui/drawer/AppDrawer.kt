@@ -140,6 +140,7 @@ interface DrawerActions {
     /** Opens another app's screen (settings page, contact, web search...); says so if none can. */
     fun openIntent(intent: android.content.Intent, bounds: Rect?)
     fun requestContacts()
+    fun requestCalendar()
     fun copyText(text: String)
 
     /** Calls [number] straight away once allowed (asks the first time; the dialer if refused). */

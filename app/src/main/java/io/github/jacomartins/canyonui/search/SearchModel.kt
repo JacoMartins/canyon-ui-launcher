@@ -51,6 +51,7 @@ class SearchModel(
     private val prefs = app.getSharedPreferences("search", Context.MODE_PRIVATE)
     private val iconPx = (40 * app.resources.displayMetrics.density).toInt()
     private val people = ContactLookup(app, appLabels)
+    private val calendar = CalendarLookup(app)
     private val stats = ActionStats(app)
 
     /** A result was opened: it (and its person) count for what comes first next time. */
@@ -82,10 +83,14 @@ class SearchModel(
     private val shortcutIcons = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(ICON_CACHE)
     private val answers = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
+    /** The calendar may be read: "uber to" then offers its events with a place. */
+    private val calendarAllowed = MutableStateFlow(hasCalendar())
+
     val extras: StateFlow<SearchExtras> = combine(
         query.map { it.trim() }.distinctUntilChanged().debounce(EXTRAS_DEBOUNCE_MS),
         contactsAllowed,
-    ) { q, contacts ->
+        calendarAllowed,
+    ) { q, contacts, _ ->
         when {
             q.isEmpty() -> SearchExtras()
             // Whatever another app's data holds, a bad answer never stops the search.
@@ -105,6 +110,8 @@ class SearchModel(
         shortcutIcons.evictAll()
         answers.clear()
         contactsAllowed.value = hasContacts()
+        calendarAllowed.value = hasCalendar()
+        calendar.clear()
         _askContacts.value = !contactsAllowed.value && !prefs.getBoolean(KEY_NO_CONTACTS, false)
     }
 
@@ -131,13 +138,20 @@ class SearchModel(
         prefs.getString(KEY_RECENTS, null)?.split(SEP)?.filter { it.isNotBlank() }.orEmpty()
 
     private fun hasContacts() = app.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+    private fun hasCalendar() = app.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     private fun build(q: String, contactsOn: Boolean): SearchExtras {
         val calc = Calc.evaluate(q)?.let { Calc.format(it) }
         val labels = appLabels()
-        val command = Commands.parse(q)?.let { resolveInApp(it, labels) } ?: appFirst(q, labels)
+        val rides = rideToEvents(q, labels)
+        // "uber to" with nothing after it is not a ride to a place called "to".
+        val command = if (rides != null && rides.second.isEmpty()) null else Commands.parse(q)?.let { resolveInApp(it, labels) } ?: appFirst(q, labels)
         val top = ArrayList<QuickAction>()
         var goFirst = false
+        if (rides != null && rides.first.isNotEmpty()) {
+            top += rides.first
+            goFirst = true
+        }
         if (command != null) {
             top += commandActions(command, contactsOn, labels).byUse()
             goFirst = top.isNotEmpty()
@@ -296,6 +310,40 @@ class SearchModel(
 
     private fun video(p: ContactResult): QuickAction? = p.app(ContactApp.Kind.VIDEO)?.let {
         QuickAction(str(R.string.action_video, p.name), it.appLabel, R.drawable.ph_video_camera, p.photo, open(it.intent()), key = p.videoKey(it), person = p.lookupKey)
+    }
+
+    /**
+     * "uber", "uber to", "uber to dent…": a ride app's name, then maybe "to" and part of an
+     * event's name or place. Offers the calendar's coming events that have an address, by name
+     * ("Uber to Dentist"), the ride going to the event's address; or asks for the calendar when
+     * it may not be read. Null when the query is not a ride app's name; else the actions and
+     * what was typed after the name and "to".
+     */
+    private fun rideToEvents(q: String, labels: Map<String, String>): Pair<List<QuickAction>, String>? {
+        val nq = AppSearch.normalize(q)
+        val link = AppLinks.all.filter { it.kind == AppLinks.Kind.RIDE && it.pkg in labels }
+            .firstOrNull { l -> val n = AppSearch.normalize(labels.getValue(l.pkg)); n.isNotEmpty() && (nq == n || nq.startsWith("$n ")) }
+            ?: return null
+        val appLabel = labels.getValue(link.pkg)
+        val rest = nq.removePrefix(AppSearch.normalize(appLabel)).trim().let { r -> TO_WORDS.firstOrNull { r == it || r.startsWith("$it ") }?.let { r.removePrefix(it).trim() } ?: r }
+        if (!calendarAllowed.value) {
+            val ask = QuickAction(str(R.string.action_allow_calendar), appLabel, R.drawable.ph_calendar, run = QuickAction.Run.AllowCalendar)
+            return (if (rest.isEmpty()) listOf(ask) else emptyList()) to rest
+        }
+        val events = try {
+            calendar.upcoming()
+        } catch (e: SecurityException) {
+            calendarAllowed.value = false
+            emptyList()
+        }
+        val matching = events.filter { e -> rest.isEmpty() || rest in AppSearch.normalize(e.title) || rest in AppSearch.normalize(e.location) }
+        return matching.take(MAX_EVENT_RIDES).map { e ->
+            val time = android.text.format.DateUtils.formatDateTime(
+                app, e.begin,
+                android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_WEEKDAY or android.text.format.DateUtils.FORMAT_SHOW_TIME,
+            )
+            QuickAction(str(R.string.action_ride_event, appLabel, e.title), "$time · ${e.location}", R.drawable.ph_calendar, run = open(link.intent(e.location)), key = "ride-event:${link.pkg}")
+        } to rest
     }
 
     /** Ride and navigation apps installed (Uber, Waze, Maps) taking [place] as the destination. */
@@ -468,6 +516,10 @@ class SearchModel(
         const val MAX_SETTINGS = 4
         const val MAX_SHORTCUTS = 6
         const val MAX_CONTACTS = 5
+        const val MAX_EVENT_RIDES = 4
+
+        /** Words between a ride app's name and where to (normalized: "até" is "ate"). */
+        val TO_WORDS = listOf("to", "para", "pra", "pro", "ate", "ao", "a")
         const val ICON_CACHE = 64
         const val KEY_RECENTS = "recents"
         const val KEY_NO_CONTACTS = "contacts_declined"
