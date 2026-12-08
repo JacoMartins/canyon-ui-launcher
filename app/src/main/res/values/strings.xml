@@ -345,6 +345,7 @@
     <string name="saved_playlist_add">Add playlist</string>
     <string name="remove">Remove</string>
     <string name="action_open_playlist">Open the playlist “%1$s”</string>
+    <string name="action_open_profile">Open @%1$s in %2$s</string>
     <string name="action_ride">Ride to %1$s</string>
     <string name="action_drive">Drive to %1$s</string>
     <string name="action_in_app">Search “%1$s” in %2$s</string>

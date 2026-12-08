@@ -34,6 +34,15 @@ class AppIconView(context: Context, private var style: LabelStyle) : View(contex
         private set
 
     private var icon: Bitmap? = null
+
+    /** The icon picture shown (for the landing copy when its app closes). */
+    val iconImage: Bitmap? get() = icon
+
+    /** Hides the icon (not the label) while its landing copy flies in over it. */
+    var iconHidden = false
+        set(value) {
+            if (field != value) { field = value; invalidate() }
+        }
     private var label: String = ""
     private var shownLabel: String = ""
 
@@ -114,8 +123,10 @@ class AppIconView(context: Context, private var style: LabelStyle) : View(contex
         val top = iconRect.top
         // Pressed: a touch brighter, with the press scale.
         bitmapPaint.colorFilter = if (isPressed) PRESSED_FILTER else null
-        canvas.drawBitmap(bmp, null, iconRect, bitmapPaint)
-        badgePainter.draw(canvas, iconRect, badge, badgeNumbers)
+        if (!iconHidden) {
+            canvas.drawBitmap(bmp, null, iconRect, bitmapPaint)
+            badgePainter.draw(canvas, iconRect, badge, badgeNumbers)
+        }
         if (style.showLabel) {
             val baseline = top + iconPx + gapPx - textPaint.ascent() // ascent() does not allocate
             canvas.drawText(shownLabel, width / 2f, baseline, textPaint)

@@ -158,6 +158,17 @@ class SearchModel(
         }
         // A plain name: the contacts it matches, with their chat app.
         val contacts = if (contactsOn && calc == null && command == null) safeFind(q, MAX_CONTACTS) else emptyList()
+        // The exact name first ("daniel" puts Daniel before Danielle), keeping their order otherwise.
+        val shortcuts = if (calc != null || command != null) emptyList() else findShortcuts(q, labels).sortedBy { nameTier(it.label, AppSearch.normalize(q)) }
+        if (command == null && calc == null && q.startsWith("@")) {
+            AppLinks.handle(q)?.let { h -> top += profiles(h, labels).byUse(); goFirst = top.isNotEmpty() }
+        }
+        if (command == null && calc == null) AppLinks.reddit(q)?.let { url ->
+            val view = Intent(Intent.ACTION_VIEW, url.toUri()).setPackage("com.reddit.frontpage")
+            val intent = if ("com.reddit.frontpage" in labels && handles(view)) view else Intent(Intent.ACTION_VIEW, url.toUri())
+            top += QuickAction(str(R.string.action_open_site, q.trim().removePrefix("/")), labels["com.reddit.frontpage"], R.drawable.ph_globe, run = open(intent), key = "reddit")
+            goFirst = true
+        }
         if (command == null && calc == null) {
             QueryKind.address(q)?.let { addr ->
                 top += (destinationActions(addr, labels) + listOf(
@@ -166,7 +177,7 @@ class SearchModel(
                 )).byUse()
                 goFirst = true
             }
-            val forPerson = recommended(q, contacts, labels)
+            val forPerson = recommended(q, contacts, labels, shortcuts)
             if (forPerson.isNotEmpty()) {
                 top.addAll(0, forPerson)
                 goFirst = true
@@ -183,7 +194,7 @@ class SearchModel(
             top = top,
             goFirst = goFirst,
             calc = calc,
-            shortcuts = if (calc != null || command != null) emptyList() else findShortcuts(q, labels),
+            shortcuts = shortcuts,
             // The person recommended at the top is not listed again below.
             contacts = contacts.filter { c -> top.none { it.person == c.lookupKey } },
             settings = if (calc != null || command != null) emptyList() else findSettings(q),
@@ -197,10 +208,18 @@ class SearchModel(
     private fun open(intent: Intent) = QuickAction.Run.Open(intent)
 
     private fun safeFind(name: String, limit: Int): List<ContactResult> = try {
-        // The people contacted most first among those matching (namesakes, nicknames).
-        people.find(name, limit).withIndex()
-            .sortedWith(compareByDescending<IndexedValue<ContactResult>> { stats.score(ActionStats.person(it.value.lookupKey)) }.thenBy { it.index })
+        // The exact name first ("daniel": Daniel before Danielle), then the people contacted most
+        // (namesakes, nicknames). More are read than shown, so an exact match further down the
+        // phone's own order is not cut off.
+        val nq = AppSearch.normalize(name)
+        people.find(name, maxOf(limit * 4, 20)).withIndex()
+            .sortedWith(
+                compareBy<IndexedValue<ContactResult>> { nameTier(it.value.name, nq) }
+                    .thenByDescending { stats.score(ActionStats.person(it.value.lookupKey)) }
+                    .thenBy { it.index },
+            )
             .map { it.value }
+            .take(limit)
     } catch (e: SecurityException) {
         contactsAllowed.value = false
         emptyList()
@@ -368,7 +387,13 @@ class SearchModel(
         AppLinks.Kind.RIDE -> QuickAction(str(R.string.action_ride, text), appLabel, R.drawable.ph_car, run = open(link.intent(text)), key = "link:${link.pkg}")
         AppLinks.Kind.DRIVE -> QuickAction(str(R.string.action_drive, text), appLabel, R.drawable.ph_navigation_arrow, run = open(link.intent(text)), key = "link:${link.pkg}")
         AppLinks.Kind.SEARCH -> QuickAction(str(R.string.action_in_app, text, appLabel), null, R.drawable.ph_search, run = open(link.intent(text)), key = "link:${link.pkg}")
+        AppLinks.Kind.PROFILE -> QuickAction(str(R.string.action_open_profile, text, appLabel), null, R.drawable.ph_user, run = open(link.intent(text)), key = "profile:${link.pkg}")
     }
+
+    /** "@jaco": that profile in the social apps installed that open profile links. */
+    private fun profiles(handle: String, labels: Map<String, String>): List<QuickAction> =
+        AppLinks.socialProfiles(labels.keys).filter { handles(it.intent(handle)) }.take(MAX_PROFILES)
+            .map { linkAction(it, handle, labels[it.pkg] ?: "") }
 
     /**
      * "playlist jacó": plays the playlist by name in the music apps that take a playlist from
@@ -436,7 +461,14 @@ class SearchModel(
         val appLabel = labels[pkg] ?: return emptyList()
         val out = ArrayList<QuickAction>()
         // The app's own deep links: "uber <address>" rides there, "waze <address>" drives there.
-        AppLinks.forApp(pkg).forEach { out += linkAction(it, c.what, appLabel) }
+        // Only links the app says it opens; a profile only for a user name ("instagram jaco").
+        val handle = AppLinks.handle(c.what)
+        for (link in AppLinks.forApp(pkg)) {
+            val text = if (link.kind == AppLinks.Kind.PROFILE) handle ?: continue else c.what
+            // Rides and drives keep their documented links; profiles and searches are checked.
+            val checked = link.kind == AppLinks.Kind.PROFILE || link.kind == AppLinks.Kind.SEARCH
+            if (!checked || handles(link.intent(text))) out += linkAction(link, text, appLabel)
+        }
         // A person in a chat app ("ana on whatsapp").
         if (contactsOn) {
             for (p in safeFind(c.what, 3)) {
@@ -487,7 +519,7 @@ class SearchModel(
 
     @Volatile private var browserPkgs: Set<String>? = null
 
-    private fun handles(intent: Intent): Boolean = answers.getOrPut("${intent.action}|${intent.`package`}") {
+    private fun handles(intent: Intent): Boolean = answers.getOrPut("${intent.action}|${intent.`package`}|${intent.data?.scheme}://${intent.data?.host}") {
         app.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
     }
 
@@ -497,14 +529,26 @@ class SearchModel(
      * words starts with the query) and no app's name starts with the query (unless the query is
      * the person's whole first name). The person contacted most wins among several matches.
      */
-    private fun recommended(q: String, contacts: List<ContactResult>, labels: Map<String, String>): List<QuickAction> {
+    private fun recommended(q: String, contacts: List<ContactResult>, labels: Map<String, String>, shortcuts: List<ShortcutResult>): List<QuickAction> {
         val nq = AppSearch.normalize(q)
         if (nq.length < 2) return emptyList()
         val p = contacts.firstOrNull { AppSearch.rank(it.name, nq) in 0..1 } ?: return emptyList()
-        val name = AppSearch.normalize(p.name)
-        val exact = name == nq || name.substringBefore(' ') == nq
+        val exact = nameTier(p.name, nq) == 0
         if (!exact && labels.values.any { AppSearch.rank(it, nq) == 0 }) return emptyList()
+        // A shortcut with the exact name (a WhatsApp chat with Daniel) beats a person who only
+        // starts with it (Danielle): no recommendation then; the shortcut shows first below.
+        if (!exact && shortcuts.any { nameTier(it.label, nq) == 0 }) return emptyList()
         return listOfNotNull(chat(p, null), call(p), video(p)).byUse()
+    }
+
+    /**
+     * How well [name] matches the normalized query [nq]: 0 when a word of it is the query (or it
+     * starts with the query's words: "daniel an"), 1 when a word starts with it, 2 otherwise.
+     */
+    private fun nameTier(name: String, nq: String): Int {
+        val n = AppSearch.normalize(name)
+        if (n == nq || n.startsWith("$nq ") || n.split(NON_WORD).any { it == nq }) return 0
+        return if (AppSearch.rank(name, nq) in 0..1) 1 else 2
     }
 
     // --- Other sources -------------------------------------------------------------------------
@@ -581,6 +625,8 @@ class SearchModel(
         const val MAX_SHORTCUTS = 6
         const val MAX_CONTACTS = 5
         const val MAX_EVENT_RIDES = 4
+        const val MAX_PROFILES = 4
+        val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 
         const val SPOTIFY = "com.spotify.music"
 

@@ -89,4 +89,13 @@ class CommandsTest {
         assertEquals(Command.Ask("chatgpt what is a derivative"), Commands.parse("ask chatgpt what is a derivative"))
         assertEquals(Command.Ask("claude o que é derivada"), Commands.parse("perguntar ao claude o que é derivada"))
     }
+
+    @Test fun handlesAndRedditNames() {
+        assertEquals("jaco", AppLinks.handle("@jaco"))
+        assertEquals("jaco.martins", AppLinks.handle("jaco.martins"))
+        assertEquals(null, AppLinks.handle("jaco martins"))
+        assertEquals("https://www.reddit.com/r/android", AppLinks.reddit("r/android"))
+        assertEquals("https://www.reddit.com/user/spez", AppLinks.reddit("u/spez"))
+        assertEquals(null, AppLinks.reddit("r/"))
+    }
 }

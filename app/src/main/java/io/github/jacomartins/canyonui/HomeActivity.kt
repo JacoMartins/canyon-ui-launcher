@@ -29,7 +29,6 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.BackEventCompat
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isInvisible
@@ -163,7 +163,6 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
             }
         }
     }
-    private val overshoot = OvershootInterpolator(1.4f)
     private val decelerate = DecelerateInterpolator()
 
     // Labels have no text shadow.
@@ -2171,10 +2170,61 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         // On a hardware layer: scaling and fading the live pages (widgets included) redrew all
         // of them every frame, which dropped frames on 120Hz screens.
         homeTo(1f, 1f, ENTRY_MS)
-        if (icon != null && icon.isAttachedToWindow && icon.parent != null) {
-            icon.scaleX = 0.6f
-            icon.scaleY = 0.6f
-            icon.animate().scaleX(1f).scaleY(1f).setDuration(360).setInterpolator(overshoot).start()
+        if (icon is AppIconView && icon.isAttachedToWindow && icon.parent != null) landOn(icon)
+    }
+
+    /**
+     * The closing app "lands" on its icon: a copy of the icon comes from large, near the middle
+     * of the screen (where the system's closing animation leaves the app), down into the icon's
+     * place, following the icon as home zooms in, then the icon itself shows again. Only the
+     * phone's own launcher may run the real shrink into the icon (a system-only permission), so
+     * this is drawn on home's side, after the app has gone.
+     */
+    private fun landOn(icon: AppIconView) {
+        val bmp = icon.iconImage ?: return
+        val ghost = bmp.toDrawable(resources)
+        val overlay = dragLayer.overlay
+        val root = IntArray(2).also { dragLayer.getLocationInWindow(it) }
+        val start = android.graphics.RectF()
+        val target = Rect()
+        fun currentTarget(): Rect {
+            val b = icon.windowBounds()
+            val r = icon.iconBounds(Rect())
+            val s = b.width().toFloat() / icon.width.coerceAtLeast(1)
+            target.set(
+                b.left - root[0] + (r.left * s).toInt(), b.top - root[1] + (r.top * s).toInt(),
+                b.left - root[0] + (r.right * s).toInt(), b.top - root[1] + (r.bottom * s).toInt(),
+            )
+            return target
+        }
+        val t0 = currentTarget()
+        // From LAND_SCALE times the icon's size, centred between the screen's middle and the icon.
+        val size = t0.width() * LAND_SCALE
+        val cx = (dragLayer.width / 2f + t0.exactCenterX()) / 2f
+        val cy = (dragLayer.height / 2f + t0.exactCenterY()) / 2f
+        start.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
+        icon.iconHidden = true
+        overlay.add(ghost)
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = LAND_MS
+            interpolator = decelerate
+            addUpdateListener { a ->
+                val k = a.animatedValue as Float
+                val t = currentTarget()
+                ghost.setBounds(
+                    (start.left + (t.left - start.left) * k).toInt(), (start.top + (t.top - start.top) * k).toInt(),
+                    (start.right + (t.right - start.right) * k).toInt(), (start.bottom + (t.bottom - start.bottom) * k).toInt(),
+                )
+                // Fades in over the first third, so it seems to come out of the closing app.
+                ghost.alpha = (255 * (k * 3f).coerceAtMost(1f)).toInt()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    overlay.remove(ghost)
+                    icon.iconHidden = false
+                }
+            })
+            start()
         }
     }
 
@@ -2315,6 +2365,10 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     }
 
     companion object {
+        /** The closing app's landing on its icon ([landOn]): how long, and from how large. */
+        const val LAND_MS = 420L
+        const val LAND_SCALE = 2.4f
+
         /** A widget being added for the search bar's place (in [HomeWidgets.PendingAdd.restoreItemId]). */
         private const val SEARCH_SLOT = -2L
 
