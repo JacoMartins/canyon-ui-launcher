@@ -79,6 +79,7 @@ import io.github.jacomartins.canyonui.data.WidgetEntry
 import io.github.jacomartins.canyonui.model.GridOccupancy
 import io.github.jacomartins.canyonui.model.LayoutResolver
 import io.github.jacomartins.canyonui.model.AppCategories
+import io.github.jacomartins.canyonui.model.BarTravel
 import io.github.jacomartins.canyonui.model.Container
 import io.github.jacomartins.canyonui.model.DropAction
 import io.github.jacomartins.canyonui.model.ItemType
@@ -246,13 +247,13 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
 
     private var voiceOnHome = false
 
-    /** The microphone on home's search bar. */
     /** The search bars' music button: opens the music search app set in settings. */
     override fun musicSearch() {
         if (ui.editMode) { exitEditMode(); return }
         musicTarget?.let { openTarget(it, io.github.jacomartins.canyonui.ui.settings.MUSIC_ACTIONS) }
     }
 
+    /** The microphone on home's search bar. */
     private fun voiceFromHome() {
         if (ui.editMode) { exitEditMode(); return }
         voiceOnHome = true
@@ -275,19 +276,24 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         drawerModel.progress = p
         val from = lastDrawerProgress
         lastDrawerProgress = p
-        if (p <= 0f) {
-            if (drawerModel.barTravel) drawerModel.barTravel = false
-            home.searchHeld = false
-            return
-        }
-        if (from <= 0f && !drawerModel.barTravel) {
-            val can = drawerModel.bar != null && home.searchBarMode && home.searchWidget == null && !ui.editMode &&
-                (drawerEnabled || canyonSearch)
-            if (can) {
-                drawerModel.keyboardTravel = drawerModel.searchOnly || focusSearchOnOpen
+        val state = BarTravel.State(
+            barPlaced = drawerModel.bar != null,
+            barMode = home.searchBarMode,
+            widgetInPlace = home.searchWidget != null,
+            editMode = ui.editMode,
+            opensCanyonScreen = drawerEnabled || canyonSearch,
+        )
+        when (BarTravel.step(p, from, drawerModel.barTravel, state)) {
+            BarTravel.Step.END -> {
+                if (drawerModel.barTravel) drawerModel.barTravel = false
+                home.searchHeld = false
+            }
+            BarTravel.Step.START -> {
+                drawerModel.keyboardTravel = BarTravel.withKeyboard(drawerModel.searchOnly, focusSearchOnOpen)
                 drawerModel.barTravel = true
                 home.searchHeld = true
             }
+            BarTravel.Step.KEEP -> Unit
         }
     }
 
