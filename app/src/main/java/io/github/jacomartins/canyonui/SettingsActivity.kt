@@ -855,5 +855,14 @@ private fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
         ListGroup {
             row { ListRow(stringResource(R.string.licenses), R.drawable.ph_info, Tiles.Grey, onClick = onLicenses) }
         }
+        // Profiling build only: the usage statistics' timings (see data/UsageTiming).
+        if (io.github.jacomartins.canyonui.data.UsageTiming.enabled) {
+            Text(
+                io.github.jacomartins.canyonui.data.UsageTiming.summary(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.mdLg, vertical = Spacing.md),
+            )
+        }
     }
 }

@@ -48,6 +48,7 @@ class LauncherApp : Application() {
         io.github.jacomartins.canyonui.wallpaper.DayGradient.night = isNight(resources.configuration)
         dbs = LayoutMode.entries.associateWith { LauncherDatabase.create(this, it) }
         settings = SettingsStore(this)
+        io.github.jacomartins.canyonui.data.UsageTiming.init(this)
         usage = AppUsage(this)
         apps = AppRepository(this, scope, IconCache(this))
         home = HomeRepository(dbs, settings, apps, DefaultApps(this), scope, ::categoryTitle)

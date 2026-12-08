@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.jacomartins.canyonui"
         minSdk = 29
         targetSdk = 37
-        versionCode = 186
-        versionName = "1.9.6"
+        versionCode = 187
+        versionName = "1.9.7"
     }
 
     signingConfigs {
@@ -41,6 +41,12 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Optimized build for on-device performance checks, still signed with the debug key.
             signingConfig = signingConfigs.getByName("debug")
+        }
+        // The release build with timing switched on (res/values bool usage_timing, see
+        // data/UsageTiming): measures on the phone at release speed. Never published.
+        create("profiling") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
         }
     }
 

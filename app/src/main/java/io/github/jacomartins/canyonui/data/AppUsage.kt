@@ -40,9 +40,11 @@ class AppUsage(context: Context) {
 
     /** One launch of [key] today. */
     fun record(key: AppKey) {
+        val t0 = System.nanoTime()
         val day = today()
         val m = counts.getOrPut(key.toString()) { HashMap() }
         m[day] = (m[day] ?: 0) + 1
+        UsageTiming.add(UsageTiming.Phase.UPDATE, System.nanoTime() - t0)
         save()
     }
 
@@ -53,6 +55,32 @@ class AppUsage(context: Context) {
     }
 
     fun save() {
+        val t0 = System.nanoTime()
+        val text = serialize()
+        UsageTiming.add(UsageTiming.Phase.SERIALIZE, System.nanoTime() - t0)
+        write(text)
+    }
+
+    /**
+     * The usual write hands the text to SharedPreferences, which writes it to disk on its own
+     * background thread (apply). Timed (profiling build), the same text is written on a
+     * background thread of ours instead (commit), so the disk write itself can be measured.
+     */
+    private fun write(text: String) {
+        if (!UsageTiming.enabled) {
+            prefs.edit { putString(KEY, text) }
+            return
+        }
+        diskThread.execute {
+            val t = System.nanoTime()
+            prefs.edit(commit = true) { putString(KEY, text) }
+            UsageTiming.add(UsageTiming.Phase.DISK, System.nanoTime() - t)
+        }
+    }
+
+    private val diskThread by lazy { java.util.concurrent.Executors.newSingleThreadExecutor() }
+
+    private fun serialize(): String {
         val from = today() - WINDOW_DAYS
         val c = JSONObject()
         for ((k, m) in counts) {
@@ -64,7 +92,7 @@ class AppUsage(context: Context) {
             .put("counts", c)
             .put("upSince", JSONObject(upSince.mapValues { it.value }))
             .put("known", org.json.JSONArray(known.toList()))
-        prefs.edit { putString(KEY, json.toString()) }
+        return json.toString()
     }
 
     private companion object {
