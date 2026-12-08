@@ -331,6 +331,11 @@
     <string name="action_ride_event">%1$s até %2$s</string>
     <string name="action_allow_calendar">Permitir agenda para ir aos seus eventos</string>
     <string name="ride_place_check">%1$s (não é um endereço completo: confira no app)</string>
+    <string name="action_play_playlist">Tocar a playlist “%1$s”</string>
+    <string name="action_find_playlist">Procurar a playlist “%1$s” no %2$s</string>
+    <string name="action_search_web">Pesquisar “%1$s” na web</string>
+    <string name="action_open_site">Abrir %1$s</string>
+    <string name="action_ask">Perguntar ao %2$s: “%1$s”</string>
     <string name="action_ride">Corrida até %1$s</string>
     <string name="action_drive">Dirigir até %1$s</string>
     <string name="action_in_app">Buscar “%1$s” no %2$s</string>

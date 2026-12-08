@@ -180,10 +180,11 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
             mic.draw(canvas)
         }
         if (music) {
-            // Left of the microphone (16dp between them), or in its place without one.
+            // Left of the microphone, its centre 48dp from the microphone's as the search
+            // field's two 48dp buttons sit, or in the microphone's place without one.
             val size = (20 * d).roundToInt()
             val top = (height - size) / 2
-            val right = width - (18 * d).toInt() - if (voice) size + (16 * d).roundToInt() else 0
+            val right = width - (18 * d).toInt() - if (voice) (48 * d).roundToInt() else 0
             note.setBounds(right - size, top, right, top + size)
             note.draw(canvas)
         }
@@ -191,7 +192,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
 
     private companion object {
         const val MIC_AREA_DP = 56
-        const val MUSIC_AREA_DP = 40
+        const val MUSIC_AREA_DP = 48
 
         /** Home's bar keeps this much of the field's opacity. */
     }

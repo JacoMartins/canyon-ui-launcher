@@ -277,6 +277,13 @@ class SearchModel(
             ),
         )
         is Command.InApp -> inApp(c, contactsOn, labels)
+        is Command.Ask -> appFirst(c.text, labels)?.let { inApp(it as Command.InApp, contactsOn, labels) }.orEmpty()
+        is Command.Browse -> listOf(
+            QueryKind.url(c.what)?.let { url ->
+                QuickAction(str(R.string.action_open_site, url.substringAfter("://")), null, R.drawable.ph_globe, run = open(Intent(Intent.ACTION_VIEW, url.toUri())), key = "web:open")
+            } ?: QuickAction(str(R.string.action_search_web, c.what), null, R.drawable.ph_globe, run = open(webSearch(c.what)), key = "web:search"),
+        )
+        is Command.Playlist -> playlist(c, labels)
     }
 
     /**
@@ -363,6 +370,32 @@ class SearchModel(
         AppLinks.Kind.SEARCH -> QuickAction(str(R.string.action_in_app, text, appLabel), null, R.drawable.ph_search, run = open(link.intent(text)), key = "link:${link.pkg}")
     }
 
+    /**
+     * "playlist jacó": plays the playlist by name in the music apps that take a playlist from
+     * search (Spotify among them), or only in the app named after "on"; and Spotify's own search
+     * for it, in case the app picks another playlist of the same name.
+     */
+    private fun playlist(c: Command.Playlist, labels: Map<String, String>): List<QuickAction> {
+        val only = c.app?.let { findApp(it, labels) }
+        val name = if (c.app != null && only == null) "${c.name} ${c.app}" else c.name
+        val out = ArrayList<QuickAction>()
+        val apps = (if (only != null) listOf(only) else MUSIC_APPS.filter { it in labels }).take(2)
+        for (pkg in apps) {
+            val play = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)
+                .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, MediaStore.Audio.Playlists.ENTRY_CONTENT_TYPE)
+                .putExtra(MediaStore.EXTRA_MEDIA_PLAYLIST, name)
+                .putExtra(SearchManager.QUERY, name)
+            if (handles(play)) out += QuickAction(str(R.string.action_play_playlist, name), labels[pkg], R.drawable.ph_play, run = open(play), key = "playlist:$pkg")
+        }
+        AppLinks.forApp(SPOTIFY).firstOrNull()?.takeIf { SPOTIFY in labels && (only == null || only == SPOTIFY) }?.let { link ->
+            out += QuickAction(str(R.string.action_find_playlist, name, labels.getValue(SPOTIFY)), null, R.drawable.ph_search, run = open(link.intent(name)), key = "link:$SPOTIFY")
+        }
+        return out
+    }
+
+    /** A web search in the default browser. */
+    private fun webSearch(q: String) = Intent(Intent.ACTION_VIEW, ("https://www.google.com/search?q=" + Uri.encode(q)).toUri())
+
     /** "zap 11 91234 5678": a chat with a number that is not a contact. */
     private fun numberChat(who: String, via: Command.Via?): QuickAction? {
         val number = QueryKind.phone(who) ?: return null
@@ -418,17 +451,34 @@ class SearchModel(
             .sortedBy { it.first }
             .take(3)
             .forEach { (_, s) -> out += QuickAction(s.label, appLabel, R.drawable.ph_lightning, s.icon, QuickAction.Run.Shortcut(s), key = ShortcutResult.key(s)) }
+        // An AI assistant: the question goes to a new chat (the app takes shared text).
+        if (pkg in AI_APPS) {
+            val ask = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(pkg).putExtra(Intent.EXTRA_TEXT, c.what)
+            if (handles(ask)) out += QuickAction(str(R.string.action_ask, c.what, appLabel), null, R.drawable.ph_chat_circle, run = open(ask), key = "ask:$pkg")
+        }
         // Its own search, and playing it when the app plays media.
         val search = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra(SearchManager.QUERY, c.what)
         // (Not twice when a deep link already searches the app.)
         if (out.none { it.key == "link:$pkg" } && handles(search)) {
             out += QuickAction(str(R.string.action_in_app, c.what, appLabel), null, R.drawable.ph_search, run = open(search), key = "search:$pkg")
         }
+        // A browser without its own search screen: a web search opened in it.
+        if (out.none { it.key?.startsWith("search:") == true || it.key == "link:$pkg" } && pkg !in AI_APPS) {
+            val web = webSearch(c.what).setPackage(pkg)
+            if (handles(web) && pkg in browsers()) out += QuickAction(str(R.string.action_in_app, c.what, appLabel), null, R.drawable.ph_globe, run = open(web), key = "web:$pkg")
+        }
         val play = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)
             .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra(SearchManager.QUERY, c.what)
         if (handles(play)) out += QuickAction(str(R.string.action_play, c.what), appLabel, R.drawable.ph_play, run = open(play), key = "play:$pkg")
         return out
     }
+
+    /** Packages that open web pages for any site (browsers), found by asking for a plain page. */
+    private fun browsers(): Set<String> = browserPkgs ?: app.packageManager
+        .queryIntentActivities(Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE), android.content.pm.PackageManager.MATCH_ALL)
+        .map { it.activityInfo.packageName }.toSet().also { browserPkgs = it }
+
+    @Volatile private var browserPkgs: Set<String>? = null
 
     private fun handles(intent: Intent): Boolean = answers.getOrPut("${intent.action}|${intent.`package`}") {
         app.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
@@ -524,6 +574,17 @@ class SearchModel(
         const val MAX_SHORTCUTS = 6
         const val MAX_CONTACTS = 5
         const val MAX_EVENT_RIDES = 4
+
+        const val SPOTIFY = "com.spotify.music"
+
+        /** Music apps that may play a playlist by name, most likely first. */
+        val MUSIC_APPS = listOf(SPOTIFY, "com.google.android.apps.youtube.music", "deezer.android.app", "com.amazon.mp3", "com.aspiro.tidal", "com.apple.android.music")
+
+        /** AI assistants that take a question as shared text. */
+        val AI_APPS = setOf(
+            "com.openai.chatgpt", "com.google.android.apps.bard", "com.anthropic.claude", "ai.perplexity.app.android",
+            "com.microsoft.copilot", "com.deepseek.chat", "ai.x.grok", "com.facebook.stella", "ai.mistral.chat",
+        )
 
         /** Words between a ride app's name and where to (normalized: "até" is "ate"). */
         val TO_WORDS = listOf("to", "para", "pra", "pro", "ate", "ao", "a")

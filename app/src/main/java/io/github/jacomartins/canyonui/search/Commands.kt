@@ -20,6 +20,15 @@ sealed interface Command {
     data class Timer(val seconds: Int) : Command
     data class Alarm(val hour: Int, val minute: Int) : Command
 
+    /** "playlist jacó (on spotify)": a playlist by name, in [app] or the music apps. */
+    data class Playlist(val name: String, val app: String?) : Command
+
+    /** "browse qacademico": the web (a search, or the address when it is one). */
+    data class Browse(val what: String) : Command
+
+    /** "ask chatgpt why…": [text] starts with an app's name (the model finds where it ends). */
+    data class Ask(val text: String) : Command
+
     /** "<what> on <app>": [app] may or may not name an app (the model checks). */
     data class InApp(val what: String, val app: String) : Command
 }
@@ -48,6 +57,11 @@ object Commands {
     private val ALARM = rx(
         """^(?:set\s+(?:an?\s+)?)?(?:alarm|alarme|despertador|wake me(?:\s+up)?|me acorde)(?:\s+(?:for|at|para|pra|[aà]s|as))?\s+(\d{1,2})(?:\s*[:h.]\s*(\d{2}))?\s*(am|pm|h)?$""",
     )
+    private val PLAYLIST = rx("""^(?:(?:play|tocar|toca|toque|ouvir|escutar|open|abrir|abre|abra)\s+)?(?:(?:a|the|my|minha|meu)\s+)?playlist\s+(.+)$""")
+    private val SEARCH_IN = rx("""^(?:search|find|look up|pesquisar|pesquise|pesquisa|buscar|busque|busca|procurar|procure|procura)\s+(?:(?:for|por)\s+)?(.+)\s+(?:on|in|no|na|em|at)\s+(.+)$""")
+    private val ASK = rx("""^(?:ask|perguntar|pergunte|pergunta)\s+(?:(?:ao|à|a|o|pro|pra|para o|para a)\s+)?(.+)$""")
+    private val BROWSE = rx("""^(?:browse|website|site|navegar|navegue|abrir site|abrir o site|abra o site)\s+(?:(?:to|para|pra|no|na|em|o|a)\s+)?(.+)$""")
+    private val SEARCH_WEB = rx("""^(?:search|google|look up|pesquisar|pesquise|pesquisa|buscar|busque|procurar|procure)\s+(?:(?:for|por)\s+)?(.+)$""")
     private val OPEN = rx("""^(?:open|launch|abrir|abre|abra)\s+(.+)$""")
 
     // "<what> on <app>": the last " on " (or Portuguese "no", "na", "em").
@@ -72,12 +86,21 @@ object Commands {
         TIMER_FIRST.arg()?.let { s -> duration(s)?.let { return Command.Timer(it) } }
         TIMER_LAST.arg()?.let { s -> duration(s)?.let { return Command.Timer(it) } }
         DIRECTIONS.arg()?.let { return Command.Directions(it) }
+        PLAYLIST.arg()?.let { what ->
+            val on = ON.matchEntire(what)
+            return if (on != null) Command.Playlist(on.groupValues[1].trim(), on.groupValues[2].trim()) else Command.Playlist(what, null)
+        }
         PLAY.arg()?.let { what ->
             val on = ON.matchEntire(what)
             return if (on != null) Command.Play(on.groupValues[1].trim(), on.groupValues[2].trim()) else Command.Play(what, null)
         }
         // "zap ana" after the verbs above, so "whatsapp call ana" is not a message to "call ana".
         WA_MESSAGE.arg()?.let { return Command.Message(it, Command.Via.WHATSAPP) }
+        // "search qacademico in chrome": the verb is not part of what is searched.
+        SEARCH_IN.matchEntire(q)?.let { m -> return Command.InApp(m.groupValues[1].trim(), m.groupValues[2].trim()) }
+        ASK.arg()?.let { return Command.Ask(it) }
+        BROWSE.arg()?.let { return Command.Browse(it) }
+        SEARCH_WEB.arg()?.let { return Command.Browse(it) }
         ON.matchEntire(q)?.let { m -> return Command.InApp(m.groupValues[1].trim(), m.groupValues[2].trim()) }
         return null
     }

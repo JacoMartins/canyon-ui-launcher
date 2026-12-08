@@ -76,4 +76,17 @@ class CommandsTest {
         assertNull(QueryKind.address("whatsapp"))
         assertNull(QueryKind.address("12345"))
     }
+
+    @Test fun playlistsWebAndAsk() {
+        assertEquals(Command.Playlist("Jacó", null), Commands.parse("playlist Jacó"))
+        assertEquals(Command.Playlist("treino", "spotify"), Commands.parse("tocar playlist treino no spotify"))
+        assertEquals(Command.Playlist("chill", null), Commands.parse("play my playlist chill"))
+        assertEquals(Command.Browse("qacademico"), Commands.parse("browse qacademico"))
+        assertEquals(Command.Browse("qacademico"), Commands.parse("navegar qacademico"))
+        assertEquals(Command.Browse("receita de bolo"), Commands.parse("pesquisar receita de bolo"))
+        assertEquals(Command.InApp("qacademico", "chrome"), Commands.parse("search qacademico in chrome"))
+        assertEquals(Command.InApp("qacademico", "chrome"), Commands.parse("pesquisar qacademico no chrome"))
+        assertEquals(Command.Ask("chatgpt what is a derivative"), Commands.parse("ask chatgpt what is a derivative"))
+        assertEquals(Command.Ask("claude o que é derivada"), Commands.parse("perguntar ao claude o que é derivada"))
+    }
 }
