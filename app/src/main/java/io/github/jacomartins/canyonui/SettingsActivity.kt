@@ -120,6 +120,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
     var showSwipeUp by remember { mutableStateOf(false) }
     var showWallpaperApp by remember { mutableStateOf(false) }
     var showMusicApp by remember { mutableStateOf(false) }
+    var showPlaylists by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -252,6 +253,13 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
                     subtitle = stringResource(R.string.music_search_app_summary),
                     value = s.musicSearchTarget?.let { targetLabel(context, it) } ?: stringResource(R.string.music_search_none),
                     onClick = { showMusicApp = true },
+                )
+            }
+            row {
+                ListRow(
+                    stringResource(R.string.saved_playlists), R.drawable.ph_play, Tiles.Green,
+                    subtitle = stringResource(R.string.saved_playlists_summary),
+                    onClick = { showPlaylists = true },
                 )
             }
             row {
@@ -477,6 +485,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
         )
     }
     if (showHidden) HiddenAppsDialog(hiddenModel, onDismiss = { showHidden = false })
+    if (showPlaylists) io.github.jacomartins.canyonui.ui.settings.PlaylistsDialog(onDismiss = { showPlaylists = false })
     if (showMusicApp) {
         AppTargetPicker(
             title = stringResource(R.string.music_search_app),

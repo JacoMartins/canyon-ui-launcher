@@ -379,6 +379,13 @@ class SearchModel(
         val only = c.app?.let { findApp(it, labels) }
         val name = if (c.app != null && only == null) "${c.name} ${c.app}" else c.name
         val out = ArrayList<QuickAction>()
+        // The user's own playlists, saved by link in settings: exactly that playlist, first.
+        val wanted = AppSearch.normalize(c.name)
+        for (p in SavedPlaylists.load(app).filter { AppSearch.normalize(it.name).contains(wanted) }.take(3)) {
+            val pkg = SavedPlaylists.appFor(p.link)?.takeIf { it in labels }
+            val view = Intent(Intent.ACTION_VIEW, p.link.toUri()).apply { if (pkg != null) setPackage(pkg) }
+            out += QuickAction(str(R.string.action_open_playlist, p.name), pkg?.let { labels[it] }, R.drawable.ph_play, run = open(view), key = "saved-playlist:${p.link}")
+        }
         val apps = (if (only != null) listOf(only) else MUSIC_APPS.filter { it in labels }).take(2)
         for (pkg in apps) {
             val play = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)

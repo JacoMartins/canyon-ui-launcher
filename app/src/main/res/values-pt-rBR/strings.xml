@@ -336,6 +336,14 @@
     <string name="action_search_web">Pesquisar “%1$s” na web</string>
     <string name="action_open_site">Abrir %1$s</string>
     <string name="action_ask">Perguntar ao %2$s: “%1$s”</string>
+    <string name="saved_playlists">Playlists salvas</string>
+    <string name="saved_playlists_summary">Digite “playlist” e um nome na pesquisa para abrir exatamente essa playlist.</string>
+    <string name="saved_playlists_how">No Spotify (ou outro app de música), abra a playlist, toque em Compartilhar → Copiar link e cole aqui com o nome que você vai digitar.</string>
+    <string name="saved_playlist_name">Nome (ex.: Jacó)</string>
+    <string name="saved_playlist_link">Link (open.spotify.com/playlist/…)</string>
+    <string name="saved_playlist_add">Adicionar playlist</string>
+    <string name="remove">Remover</string>
+    <string name="action_open_playlist">Abrir a playlist “%1$s”</string>
     <string name="action_ride">Corrida até %1$s</string>
     <string name="action_drive">Dirigir até %1$s</string>
     <string name="action_in_app">Buscar “%1$s” no %2$s</string>
