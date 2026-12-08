@@ -24,7 +24,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.RecognizerIntent
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -79,7 +78,6 @@ import io.github.jacomartins.canyonui.data.WidgetEntry
 import io.github.jacomartins.canyonui.model.GridOccupancy
 import io.github.jacomartins.canyonui.model.LayoutResolver
 import io.github.jacomartins.canyonui.model.AppCategories
-import io.github.jacomartins.canyonui.model.BarTravel
 import io.github.jacomartins.canyonui.model.Container
 import io.github.jacomartins.canyonui.model.DropAction
 import io.github.jacomartins.canyonui.model.ItemType
@@ -92,6 +90,7 @@ import io.github.jacomartins.canyonui.ui.home.DragController
 import io.github.jacomartins.canyonui.ui.home.DragLayer
 import io.github.jacomartins.canyonui.ui.home.DragSource
 import io.github.jacomartins.canyonui.ui.home.DrawerController
+import io.github.jacomartins.canyonui.ui.home.HomeSearchBarController
 import io.github.jacomartins.canyonui.ui.home.DropResult
 import io.github.jacomartins.canyonui.ui.home.FolderIconView
 import io.github.jacomartins.canyonui.ui.home.HomeScreenLayout
@@ -138,6 +137,23 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     private lateinit var overlayView: ComposeView
     private lateinit var drawer: DrawerController
     private lateinit var drawerModel: DrawerModel
+
+    /** Home's search bar: its buttons and its hand-over to the search field (set in onCreate). */
+    private lateinit var homeSearch: HomeSearchBarController
+
+    /** What the search bar asks of home: edit mode, which screen the swipe up opens, opening apps. */
+    private val searchBarHost = object : HomeSearchBarController.Host {
+        override val editMode get() = ui.editMode
+        override fun exitEditMode() = this@HomeActivity.exitEditMode()
+        override val opensCanyonScreen get() = drawerEnabled || canyonSearch
+        override fun openSearchApp(): Boolean {
+            if (drawerEnabled || swipeUpTarget == null) return false
+            openSwipeTarget()
+            return true
+        }
+        override fun openTarget(target: String, actions: List<String>) = this@HomeActivity.openTarget(target, actions)
+        override fun toast(text: String) = this@HomeActivity.toast(text)
+    }
     private lateinit var drag: DragController
     private val ui = OverlayState()
 
@@ -186,7 +202,6 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     private var fullCellWidgetSizes = true
     private var bigSamsungWidgets = true
     private var wallpaperTarget: String? = null
-    private var musicTarget: String? = null
     private var lockTaps = 0
     private var badgeMode = "numbers"
     private var tapCount = 0
@@ -234,80 +249,8 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         }
     }
 
-    private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val heard = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        val fromHome = voiceOnHome
-        voiceOnHome = false
-        if (heard != null) {
-            drawerModel.query = heard
-            // Spoken into home's search bar: the search opens with what was said.
-            if (fromHome && drawer.isClosed) drawer.open()
-        }
-    }
-
-    private var voiceOnHome = false
-
     /** The search bars' music button: opens the music search app set in settings. */
-    override fun musicSearch() {
-        if (ui.editMode) { exitEditMode(); return }
-        musicTarget?.let { openTarget(it, io.github.jacomartins.canyonui.ui.settings.MUSIC_ACTIONS) }
-    }
-
-    /** The microphone on home's search bar. */
-    private fun voiceFromHome() {
-        if (ui.editMode) { exitEditMode(); return }
-        voiceOnHome = true
-        launchVoiceSearch()
-    }
-
-    /**
-     * Opening the Apps screen or search from home with the search bar on, the screen's own search
-     * field is the bar: it holds still over home's bar while the screen slides up under it (its
-     * frosted or glass effect showing the apps passing behind), then goes up with the keyboard
-     * (search) or glides down to its place at the bottom (the Apps screen); closing, it comes
-     * back the same way. Home's bar is hidden meanwhile. The field does the moving itself
-     * ([io.github.jacomartins.canyonui.ui.drawer.DrawerModel.barTravel]); this only starts and
-     * ends it.
-     */
-    private var lastDrawerProgress = 0f
-
-    private fun updateBarTravel() {
-        val p = drawer.progress
-        drawerModel.progress = p
-        val from = lastDrawerProgress
-        lastDrawerProgress = p
-        val state = BarTravel.State(
-            barPlaced = drawerModel.bar != null,
-            barMode = home.searchBarMode,
-            widgetInPlace = home.searchWidget != null,
-            editMode = ui.editMode,
-            opensCanyonScreen = drawerEnabled || canyonSearch,
-        )
-        when (BarTravel.step(p, from, drawerModel.barTravel, state)) {
-            BarTravel.Step.END -> {
-                if (drawerModel.barTravel) drawerModel.barTravel = false
-                home.searchHeld = false
-            }
-            BarTravel.Step.START -> {
-                drawerModel.keyboardTravel = BarTravel.withKeyboard(drawerModel.searchOnly, focusSearchOnOpen)
-                drawerModel.barTravel = true
-                home.searchHeld = true
-            }
-            BarTravel.Step.KEEP -> Unit
-        }
-    }
-
-    private fun updateBarGeometry() {
-        val bar = home.searchBar
-        val on = home.searchBarMode && home.searchWidget == null && bar.isLaidOut && bar.width > 0
-        drawerModel.bar = if (!on) null else {
-            val bottom = home.height - bar.bottom
-            val old = drawerModel.bar
-            if (old != null && old.bottom == bottom && old.side == bar.left && old.height == bar.height) old
-            else io.github.jacomartins.canyonui.ui.drawer.DrawerModel.Bar(bottom, bar.left, bar.height)
-        }
-    }
-
+    override fun musicSearch() = homeSearch.musicSearch()
 
     private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         drawerModel.search.refresh()
@@ -417,20 +360,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         if (Build.VERSION.SDK_INT < 33) toast(getString(R.string.search_copied))
     }
 
-    override val voiceSearch: (() -> Unit)? by lazy {
-        if (packageManager.queryIntentActivities(speechIntent(), 0).isEmpty()) null else ::launchVoiceSearch
-    }
-
-    private fun launchVoiceSearch() {
-        try {
-            speech.launch(speechIntent())
-        } catch (e: ActivityNotFoundException) {
-            toast(getString(R.string.voice_search_unavailable))
-        }
-    }
-
-    private fun speechIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    override val voiceSearch: (() -> Unit)? get() = homeSearch.voiceSearch
 
     private val wallpaperManager by lazy { WallpaperManager.getInstance(this) }
     private val colorsListener = WallpaperManager.OnColorsChangedListener { _, which ->
@@ -491,17 +421,6 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         home.hotseat.alpha = 0f
         home.indicator.alpha = 0f
         home.workspace.onScroll = home.indicator::setPosition
-        home.searchBar.setOnClickListener {
-            when {
-                home.searchBar.tappedMusic() -> musicSearch()
-                home.searchBar.tappedMic() -> voiceFromHome()
-                else -> openHomeSearch()
-            }
-        }
-        home.searchBar.voice = voiceSearch != null
-        // The search field rests where home's bar is (its size too): told whenever the bar moves.
-        home.searchBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateBarGeometry() }
-        home.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateBarGeometry() }
         home.searchBar.setOnLongClickListener { v -> showSearchMenu(v); true }
         home.workspace.onPageSettled = { ui.currentPage = it }
         home.onEmptyLongPress = { if (ui.editMode) armPageDrag() else enterEditMode() }
@@ -532,10 +451,12 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         dragLayer.clipChildren = false
         dragLayer.addView(overlayView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         drawer = DrawerController(home, drawerView, this)
+        // Home's search bar, once home, the drawer and its model exist (it needs all three).
+        homeSearch = HomeSearchBarController(this, home, drawer, drawerModel, searchBarHost)
         drawer.onOffset = {
             drawerModel.offsetY = it
             applyLiveBlur()
-            updateBarTravel()
+            homeSearch.onDrawerMoved()
         }
         // Whether the phone offers live window blur now (it turns off in battery saver, for one).
         if (Build.VERSION.SDK_INT >= 31) {
@@ -645,9 +566,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
                     }
                     updateDrawerGesture()
                     wallpaperTarget = s.wallpaperTarget
-                    musicTarget = s.musicSearchTarget
-                    home.searchBar.music = musicTarget != null
-                    drawerModel.music = musicTarget != null
+                    homeSearch.musicTarget = s.musicSearchTarget
                     lockTaps = s.lockTaps
                     if (badgeMode != s.badges) {
                         badgeMode = s.badges
@@ -1850,19 +1769,6 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     /** The search bar was set before the first bind; applied once home fades in. */
     private var searchBarSetting = false
 
-    /** The home search bar: the search the swipe up opens (an app, Canyon search, or the Apps screen's). */
-    private fun openHomeSearch() {
-        if (ui.editMode) { exitEditMode(); return }
-        when {
-            !drawerEnabled && swipeUpTarget != null -> openSwipeTarget()
-            else -> {
-                focusSearchOnOpen = true
-                drawer.open()
-            }
-        }
-    }
-
-    private var focusSearchOnOpen = false
 
     private fun fade(v: View, to: Float) {
         if (Motion.enabled()) v.animate().alpha(to).setDuration(200).withLayer().start() else v.alpha = to
@@ -2116,19 +2022,20 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     // --- Drawer callbacks --------------------------------------------------------------------
 
     override fun onDrawerOpened() {
-        updateBarTravel()
+        homeSearch.onDrawerMoved()
         drawerModel.scrollTopRequests++
         drawerBack.isEnabled = true
         drawerModel.search.refresh()
-        if (drawerModel.searchOnly || focusSearchOnOpen) drawerModel.focusRequests++
-        focusSearchOnOpen = false
+        // Taken first: the request is used up on every open, as before.
+        val askedFromBar = homeSearch.takeFocusRequest()
+        if (drawerModel.searchOnly || askedFromBar) drawerModel.focusRequests++
         drawerView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         home.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         if (hintVisible) lifecycleScope.launch { launcher.settings.setDrawerHintSeen() }
     }
 
     override fun onDrawerClosed() {
-        updateBarTravel()
+        homeSearch.onDrawerMoved()
         drawerBack.isEnabled = false
         // A menu opened from the drawer belongs to it.
         if (ui.menu != null) {
