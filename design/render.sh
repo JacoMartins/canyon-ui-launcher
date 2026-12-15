@@ -12,7 +12,7 @@ board=design/board; mkdir -p "$board/shots" "$board/prev"
 cp -f "$board"/shots/*.webp "$board/prev/" 2>/dev/null || true
 t0=$(date +%s)
 ./gradlew -q --console=plain :app:testDebugUnitTest --rerun --tests "*DesignShots*${filter:+${filter}*}" \
-  -Pkotlin.incremental=true 2>&1 | grep -vE 'Picked up|^w: |^\s*$' || true
+  -Pdesign -Pkotlin.incremental=true 2>&1 | grep -vE 'Picked up|^w: |^\s*$' || true
 python3 - "$board" "$note" "$(( $(date +%s) - t0 ))" "$(git rev-parse --short HEAD)" "$(git status --porcelain app/src/main | wc -l)" <<'PY'
 import sys, json, os, glob, time
 from PIL import Image
