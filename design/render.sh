@@ -12,7 +12,7 @@ board=design/board; mkdir -p "$board/shots" "$board/prev"
 cp -f "$board"/shots/*.webp "$board/prev/" 2>/dev/null || true
 t0=$(date +%s)
 touch design/.render-start
-./gradlew -q --console=plain :app:testDebugUnitTest --rerun --tests "*design.*Shots*${filter:+${filter}*}" \
+./gradlew -q --console=plain :app:testDebugUnitTest --rerun ${DESIGN_BACKUP:+-Ddesign.backup=$DESIGN_BACKUP} ${DESIGN_ICONPACK:+-Ddesign.iconpack=$DESIGN_ICONPACK} --tests "*design.*Shots*${filter:+${filter}*}" \
   2>&1 | grep -vE 'Picked up|^w: |^\s*$' || true
 # A build that renders nothing (a compile error) is not a round.
 if [ -z "$(find design/shots -name '*.png' -newer design/.render-start)" ]; then

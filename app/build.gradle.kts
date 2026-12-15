@@ -67,6 +67,9 @@ android {
             it.systemProperty("roborazzi.test.record", "true")
             it.systemProperty("design.out", rootProject.file("design/shots").absolutePath)
             it.maxHeapSize = "3g"
+            // design.dump, design.backup (an unzipped Canyon backup), design.iconpack (OneDepth's res folder).
+            for (k in listOf("design.dump", "design.backup", "design.iconpack")) System.getProperty(k)?.let { v -> it.systemProperty(k, v) }
+            it.testLogging.showStandardStreams = System.getProperty("design.dump") != null
         }
     }
 

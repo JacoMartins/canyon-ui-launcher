@@ -10,7 +10,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import io.github.jacomartins.canyonui.ui.design.LauncherTypography
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 
 /**
  * Canyon UI's own palette: neutral greys (no tinted surfaces) with a blue primary, one set for
@@ -109,5 +111,9 @@ fun HomeTheme(
         darkTheme -> CanyonDark
         else -> CanyonLight
     }
-    MaterialTheme(colorScheme = colors, typography = LauncherTypography, content = content)
+    // Canyon UI's own typeface (Inter) or the phone's font, as "Canyon UI typeface" says.
+    io.github.jacomartins.canyonui.ui.design.AppFont.start(context)
+    val inter by io.github.jacomartins.canyonui.ui.design.AppFont.inter.collectAsState()
+    val typography = remember(inter) { io.github.jacomartins.canyonui.ui.design.launcherTypography(inter) }
+    MaterialTheme(colorScheme = colors, typography = typography, content = content)
 }

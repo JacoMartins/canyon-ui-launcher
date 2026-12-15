@@ -349,6 +349,14 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
         ListGroup(title = str(R.string.settings_look)) {
             row {
                 ListSwitchRow(
+                    stringResource(R.string.app_font), R.drawable.ph_text_aa, Tiles.Blue,
+                    checked = s.appFont,
+                    onChange = { scope.launch { store.setAppFont(it) } },
+                    subtitle = stringResource(R.string.app_font_summary),
+                )
+            }
+            row {
+                ListSwitchRow(
                     stringResource(R.string.phone_palette), R.drawable.ph_palette, Tiles.Purple,
                     checked = s.phonePalette,
                     onChange = { scope.launch { store.setPhonePalette(it) } },
@@ -472,6 +480,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
     }
     if (showLicenses) {
         val text = remember { context.assets.open("licenses/phosphor-icons.txt").bufferedReader().use { it.readText() } }
+        val interLicense = remember { context.assets.open("licenses/inter.txt").bufferedReader().use { it.readText() } }
         io.github.jacomartins.canyonui.ui.design.SheetDialog(
             onDismissRequest = { showLicenses = false },
             confirmButton = { PrimaryButton(stringResource(R.string.done), { showLicenses = false }) },
@@ -480,6 +489,8 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Phosphor Icons", style = MaterialTheme.typography.titleSmall)
                     Text(text, style = MaterialTheme.typography.bodySmall)
+                    Text("Inter", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.md))
+                    Text(interLicense, style = MaterialTheme.typography.bodySmall)
                 }
             },
         )

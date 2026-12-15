@@ -32,12 +32,12 @@ object Spacing {
  * its own family made from the phone's font at that weight (Typeface.create picks the font's own
  * bold face, or emboldens it when there is none).
  */
-val LauncherTypography: Typography = Typography(
+fun launcherTypography(inter: Boolean): Typography = Typography(
     // The phone's own font. Compose's default family resolves the stock sans-serif and skips a
     // font the user picked in the phone's settings; the platform default typeface (what the
     // home screen's View labels use) carries it.
 ).let { base ->
-    val phone = FontFamily(android.graphics.Typeface.DEFAULT)
+    val phone = if (inter) InterFamily else FontFamily(android.graphics.Typeface.DEFAULT)
     base.copy(
         displayLarge = base.displayLarge.copy(fontFamily = phone),
         displayMedium = base.displayMedium.copy(fontFamily = phone),
@@ -58,7 +58,7 @@ val LauncherTypography: Typography = Typography(
 }.let { t ->
     fun TextStyle.weight(w: FontWeight) = copy(
         fontWeight = w,
-        fontFamily = FontFamily(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, w.weight, false)),
+        fontFamily = if (inter) InterFamily else FontFamily(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, w.weight, false)),
     )
     t.copy(
         displayLarge = t.displayLarge.weight(FontWeight.Bold),
@@ -91,13 +91,28 @@ val LauncherTypography: Typography = Typography(
     )
 }
 
+/** The phone's font, as before "Canyon UI typeface" existed. */
+val LauncherTypography: Typography = launcherTypography(inter = false)
+
+/** Inter, Canyon UI's own typeface: one family, every weight a face of its own. */
+val InterFamily = FontFamily(
+    androidx.compose.ui.text.font.Font(io.github.jacomartins.canyonui.R.font.inter_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(io.github.jacomartins.canyonui.R.font.inter_medium, FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(io.github.jacomartins.canyonui.R.font.inter_semibold, FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(io.github.jacomartins.canyonui.R.font.inter_bold, FontWeight.Bold),
+)
+
 /** Text on buttons (Canyon Orchestrator's): body large, semibold. */
 val ButtonText: TextStyle
     @androidx.compose.runtime.Composable
-    get() = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
-        fontWeight = FontWeight.SemiBold,
-        fontFamily = FontFamily(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)),
-    )
+    get() = androidx.compose.material3.MaterialTheme.typography.bodyLarge.let { body ->
+        body.copy(
+            fontWeight = FontWeight.SemiBold,
+            // Inter carries its own semibold; the phone's font gets one made at weight 600.
+            fontFamily = if (body.fontFamily == InterFamily) InterFamily
+            else FontFamily(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)),
+        )
+    }
 
 /** The share of a line's extra height above the text (0.5 = the middle; see LauncherTypography). */
 private const val TEXT_TOP_SHARE = 0.6f
