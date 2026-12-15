@@ -78,7 +78,6 @@ import io.github.jacomartins.canyonui.data.WidgetEntry
 import io.github.jacomartins.canyonui.model.GridOccupancy
 import io.github.jacomartins.canyonui.model.LayoutResolver
 import io.github.jacomartins.canyonui.model.AppCategories
-import io.github.jacomartins.canyonui.model.EntryMotion
 import io.github.jacomartins.canyonui.model.Container
 import io.github.jacomartins.canyonui.model.DropAction
 import io.github.jacomartins.canyonui.model.ItemType
@@ -92,6 +91,7 @@ import io.github.jacomartins.canyonui.ui.home.DragLayer
 import io.github.jacomartins.canyonui.ui.home.DragSource
 import io.github.jacomartins.canyonui.ui.home.DrawerController
 import io.github.jacomartins.canyonui.ui.home.HomeSearchBarController
+import io.github.jacomartins.canyonui.ui.home.HomeMotionController
 import io.github.jacomartins.canyonui.ui.home.DropResult
 import io.github.jacomartins.canyonui.ui.home.FolderIconView
 import io.github.jacomartins.canyonui.ui.home.HomeScreenLayout
@@ -142,6 +142,15 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     /** Home's search bar: its buttons and its hand-over to the search field (set in onCreate). */
     private lateinit var homeSearch: HomeSearchBarController
 
+    /** Home's entry animations: unlock, return from an app, the step back (set in onCreate). */
+    private lateinit var motion: HomeMotionController
+
+    private val motionHost = object : HomeMotionController.Host {
+        override val editMode get() = ui.editMode
+        override val drawerClosed get() = drawer.isClosed
+        override val modal get() = ui.isModal
+    }
+
     /** What the search bar asks of home: edit mode, which screen the swipe up opens, opening apps. */
     private val searchBarHost = object : HomeSearchBarController.Host {
         override val editMode get() = ui.editMode
@@ -158,29 +167,6 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     private lateinit var drag: DragController
     private val ui = OverlayState()
 
-    // Return-to-home animation: the icon an app was opened from, and whether we left for it.
-    private var launchedFrom: WeakReference<View>? = null
-    private var launchPending = false
-    private var returningFromApp = false
-
-    // Screen off: home waits small and hidden, and zooms in once the phone is unlocked.
-    private var unlockPending = false
-    // Paused without opening an app (most often the recent apps gesture): home steps back a little.
-    private var steppedBack = false
-
-    private val screenReceiver = object : android.content.BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> prepareUnlock()
-                Intent.ACTION_USER_PRESENT -> if (unlockPending && hasWindowFocus()) playUnlock()
-                Intent.ACTION_SCREEN_ON -> {
-                    // No lock screen at all: nothing else announces the way back to home.
-                    val km = getSystemService(android.app.KeyguardManager::class.java)
-                    if (unlockPending && !km.isKeyguardLocked && hasWindowFocus()) playUnlock()
-                }
-            }
-        }
-    }
     private val decelerate = DecelerateInterpolator()
 
     // Labels have no text shadow.
@@ -320,7 +306,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         val uri = android.net.Uri.fromParts("tel", number, null)
         try {
             startActivity(Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            launchPending = true
+            motion.launched()
         } catch (e: ActivityNotFoundException) {
             toast(getString(R.string.search_cannot_open))
         } catch (e: SecurityException) {
@@ -332,7 +318,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         val opts = bounds?.let { ActivityOptions.makeScaleUpAnimation(drawerView, it.left, it.top, it.width(), it.height()).toBundle() }
         try {
             launcherApps.startShortcut(shortcut.info, bounds, opts)
-            launchPending = true
+            motion.launched()
         } catch (e: ActivityNotFoundException) {
             toast(getString(R.string.search_cannot_open))
         } catch (e: IllegalStateException) {
@@ -346,7 +332,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         val opts = bounds?.let { ActivityOptions.makeScaleUpAnimation(drawerView, it.left, it.top, it.width(), it.height()).toBundle() }
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), opts)
-            launchPending = true
+            motion.launched()
         } catch (e: ActivityNotFoundException) {
             toast(getString(R.string.search_cannot_open))
         } catch (e: SecurityException) {
@@ -396,15 +382,6 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         // on some devices (a grey strip under the dock and drawer).
         applyEdgeToEdge()
         super.onCreate(savedInstanceState)
-        ContextCompat.registerReceiver(
-            this, screenReceiver,
-            IntentFilter().apply {
-                addAction(Intent.ACTION_SCREEN_OFF)
-                addAction(Intent.ACTION_SCREEN_ON)
-                addAction(Intent.ACTION_USER_PRESENT)
-            },
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
         clearBarScrims()
         launcherApps = getSystemService(LauncherApps::class.java)
         lastNight = isNight
@@ -454,6 +431,18 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         drawer = DrawerController(home, drawerView, this)
         // Home's search bar, once home, the drawer and its model exist (it needs all three).
         homeSearch = HomeSearchBarController(this, home, drawer, drawerModel, searchBarHost)
+        // The entry animations, once home and the drag layer exist; the screen on/off receiver
+        // is registered only now, as it reports to them (nothing arrives before onCreate ends).
+        motion = HomeMotionController(this, home, dragLayer, motionHost)
+        ContextCompat.registerReceiver(
+            this, motion.screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         drawer.onOffset = {
             drawerModel.offsetY = it
             applyLiveBlur()
@@ -612,49 +601,12 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         }
         // Category folders follow use, slowly (an app moves up after five days of more use).
         lifecycleScope.launch { launcher.home.arrangeCategoryFolders(launcher.usage) }
-        when (EntryMotion.onResume(unlockPending, returningFromApp, steppedBack)) {
-            EntryMotion.Entry.UNLOCK -> {
-                // Plays when home gets the focus (onWindowFocusChanged), after the lock screen.
-                if (hasWindowFocus()) playUnlock()
-                returningFromApp = false
-                steppedBack = false
-            }
-            EntryMotion.Entry.RETURN -> {
-                returningFromApp = false
-                steppedBack = false
-                playReturnAnimation(launchedFrom?.get())
-                launchedFrom = null
-            }
-            EntryMotion.Entry.STEP_BACK -> {
-                steppedBack = false
-                homeTo(1f, 1f, STEP_BACK_MS)
-            }
-            EntryMotion.Entry.NONE -> Unit
-        }
+        motion.onResume()
     }
 
     override fun onPause() {
         super.onPause()
-        // Not an app launch, not a rotation: the recent apps screen (or another screen of ours).
-        if (EntryMotion.stepsBack(launchPending, isChangingConfigurations, isFinishing, ui.editMode, drawer.isClosed, unlockPending)) {
-            steppedBack = true
-            homeTo(STEP_BACK_SCALE, 1f, STEP_BACK_MS)
-        }
-    }
-
-    /** Animates the pages, dock and dots to [scale] and [alpha] about the screen centre. */
-    private fun homeTo(scale: Float, alpha: Float, ms: Long) {
-        if (Motion.enabled()) WallpaperBackdrop.quietFor(ms)
-        for (v in zoomedHomeViews()) {
-            v.pivotY = home.height / 2f - v.top
-            v.pivotX = v.width / 2f
-            v.animate().cancel()
-            if (Motion.enabled()) {
-                v.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(ms).setInterpolator(decelerate).withLayer().start()
-            } else {
-                v.scaleX = scale; v.scaleY = scale; v.alpha = alpha
-            }
-        }
+        motion.onPause()
     }
 
     /** The badges as set ("off", "dots", "numbers"), on every icon and folder on home. */
@@ -695,53 +647,14 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         return true
     }
 
-    private fun prepareUnlock() {
-        if (!EntryMotion.preparesUnlock(Motion.enabled(), drawer.isClosed, ui.editMode)) return
-        unlockPending = true
-        setHomeSmall()
-    }
-
-    /**
-     * What zooms and fades with home (unlock, an app closing): the pages, the dock, and the page
-     * dots, or the search bar in their place (the dots then stay hidden).
-     */
-    private fun zoomedHomeViews(): List<View> =
-        listOf(home.workspace, if (home.searchBarMode) home.searchView else home.indicator, home.hotseat)
-
-    /** Home at two thirds of its size and hidden, ready to zoom in. */
-    private fun setHomeSmall() {
-        for (v in zoomedHomeViews()) {
-            v.animate().cancel()
-            v.pivotY = home.height / 2f - v.top
-            v.pivotX = v.width / 2f
-            v.scaleX = ENTRY_SCALE; v.scaleY = ENTRY_SCALE
-            v.alpha = 0f
-        }
-    }
-
-    /**
-     * The unlock: home zooms in from two thirds of its size. It starts once home has the focus,
-     * that is once the lock screen is gone: started earlier, it ran under the lock screen's own
-     * closing animation and was over before it could be seen.
-     */
-    private fun playUnlock() {
-        unlockPending = false
-        homeTo(1f, 1f, ENTRY_MS)
-    }
-
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && unlockPending && !getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) playUnlock()
+        motion.onWindowFocusChanged(hasFocus)
     }
 
     override fun onStop() {
         WallpaperBackdrop.setHomeVisible(this, false)
-        if (launchPending) {
-            returningFromApp = true
-            // Waits small behind the app, for the zoom back in.
-            if (EntryMotion.waitsSmall(launchPending, Motion.enabled(), drawer.isClosed, ui.editMode)) setHomeSmall()
-        }
-        launchPending = false
+        motion.onStop()
         drag.cancel()
         dismissResizeFrame()
         wallpaperManager.removeOnColorsChangedListener(colorsListener)
@@ -750,7 +663,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     }
 
     override fun onDestroy() {
-        unregisterReceiver(screenReceiver)
+        unregisterReceiver(motion.screenReceiver)
         super.onDestroy()
     }
 
@@ -1652,13 +1565,13 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
 
     override fun onLaunchFromFolder(view: View, app: AppEntry, bounds: Rect) {
         if (ui.editMode) { exitEditMode(); return }
-        launchedFrom = WeakReference(view)
+        motion.rememberIcon(view)
         val opts = ActivityOptions.makeClipRevealAnimation(dragLayer, bounds.left, bounds.top, bounds.width(), bounds.height()).toBundle()
         start(app.app, bounds, opts)
     }
 
     override fun launchFromFolder(app: AppEntry, bounds: Rect?) {
-        launchedFrom = null
+        motion.rememberIcon(null)
         val opts = bounds?.let { ActivityOptions.makeScaleUpAnimation(overlayView, it.left, it.top, it.width(), it.height()).toBundle() }
         start(app.app, bounds, opts)
         closeFolder()
@@ -2074,89 +1987,16 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
 
     // --- Return-to-home animation -----------------------------------------------------------
 
-    /**
-     * The system draws the closing app (a third-party launcher cannot take over that part), so
-     * the home screen meets it: pages settle in from a slight zoom and the icon the app was
-     * opened from grows back into place. Skipped if that icon is gone.
-     */
-    private fun playReturnAnimation(icon: View?) {
-        if (!EntryMotion.returnAnimates(Motion.enabled(), drawer.isClosed, ui.editMode, ui.isModal)) {
-            homeTo(1f, 1f, 0)
-            return
-        }
-        // The same zoom in from afar as after unlocking. Home was made small when the app
-        // opened (onStop), so it is already small while the app's closing animation shows it.
-        // On a hardware layer: scaling and fading the live pages (widgets included) redrew all
-        // of them every frame, which dropped frames on 120Hz screens.
-        homeTo(1f, 1f, ENTRY_MS)
-        if (icon is AppIconView && icon.isAttachedToWindow && icon.parent != null) landOn(icon)
-    }
-
-    /**
-     * The closing app "lands" on its icon: a copy of the icon comes from large, near the middle
-     * of the screen (where the system's closing animation leaves the app), down into the icon's
-     * place, following the icon as home zooms in, then the icon itself shows again. Only the
-     * phone's own launcher may run the real shrink into the icon (a system-only permission), so
-     * this is drawn on home's side, after the app has gone.
-     */
-    private fun landOn(icon: AppIconView) {
-        val bmp = icon.iconImage ?: return
-        val ghost = bmp.toDrawable(resources)
-        val overlay = dragLayer.overlay
-        val root = IntArray(2).also { dragLayer.getLocationInWindow(it) }
-        val start = android.graphics.RectF()
-        val target = Rect()
-        fun currentTarget(): Rect {
-            val b = icon.windowBounds()
-            val r = icon.iconBounds(Rect())
-            val s = b.width().toFloat() / icon.width.coerceAtLeast(1)
-            target.set(
-                b.left - root[0] + (r.left * s).toInt(), b.top - root[1] + (r.top * s).toInt(),
-                b.left - root[0] + (r.right * s).toInt(), b.top - root[1] + (r.bottom * s).toInt(),
-            )
-            return target
-        }
-        val t0 = currentTarget()
-        // From LAND_SCALE times the icon's size, centred between the screen's middle and the icon.
-        val size = t0.width() * LAND_SCALE
-        val cx = (dragLayer.width / 2f + t0.exactCenterX()) / 2f
-        val cy = (dragLayer.height / 2f + t0.exactCenterY()) / 2f
-        start.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
-        icon.iconHidden = true
-        overlay.add(ghost)
-        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = LAND_MS
-            interpolator = decelerate
-            addUpdateListener { a ->
-                val k = a.animatedValue as Float
-                val t = currentTarget()
-                ghost.setBounds(
-                    (start.left + (t.left - start.left) * k).toInt(), (start.top + (t.top - start.top) * k).toInt(),
-                    (start.right + (t.right - start.right) * k).toInt(), (start.bottom + (t.bottom - start.bottom) * k).toInt(),
-                )
-                // Fades in over the first third, so it seems to come out of the closing app.
-                ghost.alpha = (255 * (k * 3f).coerceAtMost(1f)).toInt()
-            }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    overlay.remove(ghost)
-                    icon.iconHidden = false
-                }
-            })
-            start()
-        }
-    }
-
     // --- Actions -----------------------------------------------------------------------------
 
     private fun launchFromView(v: View, app: AppInfo) {
-        launchedFrom = WeakReference(v)
+        motion.rememberIcon(v)
         val opts = ActivityOptions.makeScaleUpAnimation(v, 0, 0, v.width, v.height).toBundle()
         start(app, v.windowBounds(), opts)
     }
 
     override fun launch(app: AppInfo, bounds: Rect?) {
-        launchedFrom = null
+        motion.rememberIcon(null)
         val opts = bounds?.let {
             ActivityOptions.makeScaleUpAnimation(drawerView, it.left, it.top, it.width(), it.height()).toBundle()
         }
@@ -2166,7 +2006,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     private fun start(app: AppInfo, bounds: Rect?, opts: Bundle?) {
         try {
             launcherApps.startMainActivity(app.component, app.user, bounds, opts)
-            launchPending = true
+            motion.launched()
             launcher.usage.record(app.key)
         } catch (e: ActivityNotFoundException) {
             toast(getString(R.string.app_unavailable, app.label))
@@ -2284,10 +2124,6 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     }
 
     companion object {
-        /** The closing app's landing on its icon ([landOn]): how long, and from how large. */
-        const val LAND_MS = 420L
-        const val LAND_SCALE = 2.4f
-
         /** A widget being added for the search bar's place (in [HomeWidgets.PendingAdd.restoreItemId]). */
         private const val SEARCH_SLOT = -2L
 
@@ -2304,14 +2140,12 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         private const val BAR_RESET_DELAY_MS = 350L
         /** Above this overall lightness a wallpaper gets dark labels (light mode). */
         private const val LIGHT_WALLPAPER = 0.62f
-        private const val ENTRY_SCALE = 0.66f
 
         /** Settings asks home to capture the wallpaper (see [captureWallpaper]). */
         const val ACTION_CAPTURE_WALLPAPER = "io.github.jacomartins.canyonui.CAPTURE_WALLPAPER"
 
         /** The longest pause between the taps of a double or triple tap. */
         private const val TAP_GAP_MS = 350L
-        private const val ENTRY_MS = 480L
         /** Live blur behind the open Apps screen, by mode (frosted is the heavier blur). */
         private const val LIVE_BLUR_FROSTED_DP = 36f
         private const val LIVE_BLUR_GLASS_DP = 20f
@@ -2336,7 +2170,5 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
 
         /** The home copy behind an open folder is this many times smaller than the screen. */
         private const val SNAPSHOT_SCALE = 2
-        private const val STEP_BACK_SCALE = 0.92f
-        private const val STEP_BACK_MS = 220L
     }
 }
