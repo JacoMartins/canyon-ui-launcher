@@ -78,6 +78,7 @@ import io.github.jacomartins.canyonui.data.WidgetEntry
 import io.github.jacomartins.canyonui.model.GridOccupancy
 import io.github.jacomartins.canyonui.model.LayoutResolver
 import io.github.jacomartins.canyonui.model.AppCategories
+import io.github.jacomartins.canyonui.model.EntryMotion
 import io.github.jacomartins.canyonui.model.Container
 import io.github.jacomartins.canyonui.model.DropAction
 import io.github.jacomartins.canyonui.model.ItemType
@@ -611,26 +612,31 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         }
         // Category folders follow use, slowly (an app moves up after five days of more use).
         lifecycleScope.launch { launcher.home.arrangeCategoryFolders(launcher.usage) }
-        if (unlockPending) {
-            // Plays when home gets the focus (onWindowFocusChanged), after the lock screen.
-            if (hasWindowFocus()) playUnlock()
-            returningFromApp = false
-            steppedBack = false
-        } else if (returningFromApp) {
-            returningFromApp = false
-            steppedBack = false
-            playReturnAnimation(launchedFrom?.get())
-            launchedFrom = null
-        } else if (steppedBack) {
-            steppedBack = false
-            homeTo(1f, 1f, STEP_BACK_MS)
+        when (EntryMotion.onResume(unlockPending, returningFromApp, steppedBack)) {
+            EntryMotion.Entry.UNLOCK -> {
+                // Plays when home gets the focus (onWindowFocusChanged), after the lock screen.
+                if (hasWindowFocus()) playUnlock()
+                returningFromApp = false
+                steppedBack = false
+            }
+            EntryMotion.Entry.RETURN -> {
+                returningFromApp = false
+                steppedBack = false
+                playReturnAnimation(launchedFrom?.get())
+                launchedFrom = null
+            }
+            EntryMotion.Entry.STEP_BACK -> {
+                steppedBack = false
+                homeTo(1f, 1f, STEP_BACK_MS)
+            }
+            EntryMotion.Entry.NONE -> Unit
         }
     }
 
     override fun onPause() {
         super.onPause()
         // Not an app launch, not a rotation: the recent apps screen (or another screen of ours).
-        if (!launchPending && !isChangingConfigurations && !isFinishing && !ui.editMode && drawer.isClosed && !unlockPending) {
+        if (EntryMotion.stepsBack(launchPending, isChangingConfigurations, isFinishing, ui.editMode, drawer.isClosed, unlockPending)) {
             steppedBack = true
             homeTo(STEP_BACK_SCALE, 1f, STEP_BACK_MS)
         }
@@ -690,7 +696,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
     }
 
     private fun prepareUnlock() {
-        if (ui.editMode || !drawer.isClosed || !Motion.enabled()) return
+        if (!EntryMotion.preparesUnlock(Motion.enabled(), drawer.isClosed, ui.editMode)) return
         unlockPending = true
         setHomeSmall()
     }
@@ -733,7 +739,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
         if (launchPending) {
             returningFromApp = true
             // Waits small behind the app, for the zoom back in.
-            if (Motion.enabled() && drawer.isClosed && !ui.editMode) setHomeSmall()
+            if (EntryMotion.waitsSmall(launchPending, Motion.enabled(), drawer.isClosed, ui.editMode)) setHomeSmall()
         }
         launchPending = false
         drag.cancel()
@@ -2074,7 +2080,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
      * opened from grows back into place. Skipped if that icon is gone.
      */
     private fun playReturnAnimation(icon: View?) {
-        if (!Motion.enabled() || !drawer.isClosed || ui.editMode || ui.isModal) {
+        if (!EntryMotion.returnAnimates(Motion.enabled(), drawer.isClosed, ui.editMode, ui.isModal)) {
             homeTo(1f, 1f, 0)
             return
         }
