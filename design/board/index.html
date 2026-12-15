@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canyon UI live board</title>
+<meta name="claude:search" content="A live design board for the Canyon UI Android launcher: real screenshots of its screens rendered from the code, in light and dark mode, inside phone frames. Pick a screen, compare light and dark side by side, or wipe between the previous round and the current one. Works like a screenshot gallery or design review board, with a log of each change.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#010101);--panel:light-dark(#ffffff,#171717);--line:light-dark(#d4d4d4,#2e2e2e);--ink:light-dark(#171717,#f2f2f2);--dim:light-dark(#5c5c5c,#a3a3a3);--blue:light-dark(#1f63d6,#2f7bf5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:auto;padding:28px 16px 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.meta{color:var(--dim);font-size:14px}
+.meta b{color:var(--ink);font-weight:600}
+nav{max-width:1240px;margin:auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;background:var(--bg);z-index:2}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{font:inherit;font-size:15px;font-weight:500;border:0;background:none;color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:start}
+figure{margin:0;width:min(380px,100%)}
+figcaption{color:var(--dim);font-size:14px;margin-top:10px;text-align:center}
+.phone{position:relative;border-radius:44px;padding:10px;background:#0b0b0b;box-shadow:0 0 0 1px #333,0 24px 60px -20px rgba(0,0,0,.45)}
+.phone .scr{position:relative;border-radius:34px;overflow:hidden;aspect-ratio:1233/2673;background:#222}
+.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.phone .before{clip-path:inset(0 calc(100% - var(--cut,50%)) 0 0)}
+.phone .bar{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:var(--blue);box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+.phone .tag{position:absolute;bottom:12px;font:600 12px Inter,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px}
+input[type=range]{width:100%;accent-color:var(--blue);margin-top:10px;height:32px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px 20px;align-self:start}
+aside h2{font-size:17px;margin:0 0 10px}
+ol{list-style:none;margin:0;padding:0}
+li{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+li:first-child{border:0}
+li small{display:block;color:var(--dim);font-size:13px}
+li.now{color:var(--blue)}
+.how{color:var(--dim);font-size:14px;margin:14px 0 0}
+@media(prefers-reduced-motion:no-preference){.phone img{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Canyon UI live board</h1>
+  <div class="meta" id="meta">Loading the latest round…</div>
+</header>
+<nav>
+  <div class="seg" id="screens" role="group" aria-label="Screen"></div>
+  <div class="seg" id="modes" role="group" aria-label="Mode">
+    <button data-m="both">Light + dark</button><button data-m="light">Light</button><button data-m="dark">Dark</button>
+  </div>
+  <div class="seg" id="views" role="group" aria-label="View">
+    <button data-v="now">Current</button><button data-v="cmp">Before / after</button>
+  </div>
+</nav>
+<main>
+  <section class="stage" id="stage" aria-live="polite"></section>
+  <aside>
+    <h2>Rounds</h2>
+    <ol id="log"></ol>
+    <p class="how">Each round is rendered from the app's real code (Robolectric on the JVM). Ask for a change in the chat and the next round appears here.</p>
+  </aside>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st = {screen: null, mode: 'both', view: 'now', cut: 50};
+try { Object.assign(st, JSON.parse(localStorage.getItem('canyon-board') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('canyon-board', JSON.stringify(st)); } catch (e) {} };
+const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+const label = s => s.charAt(0).toUpperCase() + s.slice(1).replace(/[-_]/g, ' ');
+let man;
+
+function phone(name, mode, shot) {
+  const now = `shots/${name}-${mode}.webp?v=${shot.v}`;
+  if (st.view === 'cmp' && shot.prev) {
+    const before = `prev/${name}-${mode}.webp?v=${man.round}`;
+    return `<figure><div class="phone"><div class="scr" style="--cut:${st.cut}%">
+      <img src="${now}" alt="${esc(label(name))}, ${mode}, current round">
+      <img class="before" src="${before}" alt="${esc(label(name))}, ${mode}, previous round">
+      <div class="bar"></div><span class="tag" style="left:12px">Before</span><span class="tag" style="right:12px">After</span>
+    </div></div><input type="range" min="0" max="100" value="${st.cut}" aria-label="Wipe between before and after"><figcaption>${label(mode)}</figcaption></figure>`;
+  }
+  return `<figure><div class="phone"><div class="scr"><img src="${now}" alt="${esc(label(name))}, ${mode} mode"></div></div><figcaption>${label(mode)}</figcaption></figure>`;
+}
+
+function draw() {
+  const names = Object.keys(man.shots);
+  if (!names.includes(st.screen)) st.screen = names.includes('settings') ? 'settings' : names[0];
+  $('#screens').innerHTML = names.map(n => `<button data-s="${esc(n)}" aria-pressed="${n === st.screen}">${esc(label(n))}</button>`).join('');
+  for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-pressed', b.dataset.m === st.mode);
+  for (const b of document.querySelectorAll('#views button')) b.setAttribute('aria-pressed', b.dataset.v === st.view);
+  const shots = man.shots[st.screen];
+  const modes = st.mode === 'both' ? ['light', 'dark'] : [st.mode];
+  $('#stage').innerHTML = modes.filter(m => shots[m]).map(m => phone(st.screen, m, shots[m])).join('');
+  $('#meta').innerHTML = `Round <b>${man.round}</b> · ${ago(man.at)} · rendered in ${man.secs}s · <b>${esc(man.rev)}</b>`;
+  $('#log').innerHTML = man.log.map((r, i) => `<li class="${i ? '' : 'now'}">${esc(r.note)}<small>Round ${r.round} · ${ago(r.at)} · ${esc(r.rev)}</small></li>`).join('');
+  save();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.s) st.screen = b.dataset.s;
+  if (b.dataset.m) st.mode = b.dataset.m;
+  if (b.dataset.v) st.view = b.dataset.v;
+  draw();
+});
+document.addEventListener('input', e => {
+  if (e.target.type !== 'range') return;
+  st.cut = +e.target.value;
+  for (const s of document.querySelectorAll('.scr')) s.style.setProperty('--cut', st.cut + '%');
+  for (const r of document.querySelectorAll('input[type=range]')) if (r !== e.target) r.value = st.cut;
+  save();
+});
+
+fetch('manifest.json?r=' + Date.now()).then(r => r.json()).then(m => { man = m; draw(); setInterval(draw, 60000); })
+  .catch(() => { $('#meta').textContent = 'The board data did not load. Reload the page.'; });
+}
+</script>
+</body>
+</html>
