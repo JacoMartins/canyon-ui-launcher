@@ -202,6 +202,26 @@ object FakeDevice {
     }
 
     /** Canyon's own copy of the wallpaper, which its frosted and glass surfaces blur. */
+    /**
+     * Forgets the settings DataStore the previous test opened. Its `preferencesDataStore`
+     * delegate keeps one instance per JVM, so without this a test reads the last test's
+     * settings (the owner's backup leaked into the made-up home). Called after each test: the
+     * next test's app opens its own as it starts.
+     */
+    fun freshSettings() = instanceField().let { (f, d) -> f.set(d, null) }
+
+    /** The settings DataStore the app has opened in this test, if any. */
+    @Suppress("UNCHECKED_CAST")
+    fun openSettings() = instanceField().let { (f, d) ->
+        f.get(d) as androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>?
+    }
+
+    private fun instanceField(): Pair<java.lang.reflect.Field, Any> {
+        val kt = Class.forName("io.github.jacomartins.canyonui.data.SettingsStoreKt")
+        val delegate = kt.getDeclaredField("dataStore\$delegate").apply { isAccessible = true }.get(null)
+        return delegate.javaClass.getDeclaredField("INSTANCE").apply { isAccessible = true } to delegate
+    }
+
     fun installWallpaper(context: Context) {
         File(context.filesDir, "wallpaper_copy.png").outputStream().use { wallpaper.compress(Bitmap.CompressFormat.PNG, 100, it) }
         context.getSharedPreferences("wallpaper_copy", Context.MODE_PRIVATE).edit().putBoolean("valid", true).commit()

@@ -23,6 +23,8 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
 class SettingsShots {
+    @org.junit.After fun forgetSettings() = FakeDevice.freshSettings()
+
     @get:Rule val rule = createAndroidComposeRule<SettingsActivity>()
 
     @Test @Config(qualifiers = TALL_LIGHT) fun settingsfull_light() = full("light")

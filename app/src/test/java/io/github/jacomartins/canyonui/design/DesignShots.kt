@@ -24,6 +24,8 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = PHONE)
 class DesignShots {
+    @org.junit.After fun forgetSettings() = FakeDevice.freshSettings()
+
 
     @Test fun settings_light() = shot<SettingsActivity>("settings", night = false)
     @Test fun settings_dark() = shot<SettingsActivity>("settings", night = true)

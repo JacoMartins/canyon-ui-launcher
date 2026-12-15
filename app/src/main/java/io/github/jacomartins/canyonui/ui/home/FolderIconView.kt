@@ -190,7 +190,7 @@ class FolderIconView(context: Context, private var style: AppIconView.LabelStyle
         // The glass lens follows the outline's real corners (a circle bends all round).
         val glassRadius = tileRadius()
         // A drag image leaves the wallpaper out: the dragged copy draws it live as it moves.
-        val behind = if (snapshotting) WallpaperBackdrop.active.value != null else WallpaperBackdrop.draw(canvas, this, outlinePath, glassRadius)
+        val behind = if (snapshotting) WallpaperBackdrop.active.value != null else WallpaperBackdrop.draw(canvas, this, outlinePath, glassRadius, lift = true)
         if (behind && !custom) {
             // Folders keep less of their tint than other surfaces: clearer glass, less frost.
             bgPaint.alpha = (bgPaint.alpha * WallpaperBackdrop.fillShareFor(bgPaint.color) * FOLDER_TINT).toInt()

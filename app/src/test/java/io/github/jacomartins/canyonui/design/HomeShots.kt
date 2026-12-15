@@ -33,6 +33,8 @@ class HomeShots {
     @Test @Config(qualifiers = PHONE_DARK) fun yourspage2_dark() = yours("yourspage2-dark", drawer = false, page = 1)
     @Test @Config(qualifiers = PHONE_LIGHT) fun yours_light() = yours("yours-light", drawer = false)
 
+    @org.junit.After fun forgetSettings() = FakeDevice.freshSettings()
+
     private fun yours(name: String, drawer: Boolean, page: Int = 0) {
         org.junit.Assume.assumeTrue(YourHome.available)
         YourHome.install(RuntimeEnvironment.getApplication())

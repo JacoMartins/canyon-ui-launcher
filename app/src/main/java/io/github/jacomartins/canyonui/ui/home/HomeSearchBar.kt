@@ -158,7 +158,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
 
     override fun onDraw(canvas: Canvas) {
         val r = height / 2f
-        if (!plain) WallpaperBackdrop.draw(canvas, this, path, r)
+        if (!plain) WallpaperBackdrop.draw(canvas, this, path, r, lift = true)
         canvas.drawRoundRect(rect, r, r, fill)
         // The frost: a faint haze over the effect.
         if (!solid) canvas.drawRoundRect(rect, r, r, haze)

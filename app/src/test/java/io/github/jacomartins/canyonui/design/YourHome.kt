@@ -14,6 +14,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.io.File
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 
 /**
  * The owner's own home, from an unzipped Canyon backup (design.backup) with the OneDepth icon
@@ -25,13 +27,31 @@ object YourHome {
     val pack: File? = System.getProperty("design.iconpack")?.let(::File)?.takeIf { it.isDirectory }
     val available get() = backup != null && pack != null
 
+    /**
+     * The backup's settings into the app's settings DataStore. The app may already have opened
+     * it (and cached the defaults) before the test runs, so the file is read through a second
+     * DataStore on a copy and written through the open one; with none open, the copy is enough.
+     */
+    private fun loadSettings(src: File, context: Context) {
+        val target = File(context.filesDir, "datastore/settings.preferences_pb").apply { parentFile!!.mkdirs() }
+        val open = FakeDevice.openSettings() ?: run { src.copyTo(target, true); return }
+        val tmp = File(context.cacheDir, "backup-settings.preferences_pb").also { src.copyTo(it, true) }
+        kotlinx.coroutines.runBlocking {
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+            val prefs = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) { tmp }
+                .data.first()
+            scope.cancel()
+            open.updateData { prefs }
+        }
+    }
+
     fun install(context: Context) {
         val b = backup ?: return
         val res = pack ?: return
         // The backup's files where the app keeps them.
         val data = context.filesDir.parentFile!!
         File(b, "databases").listFiles()?.forEach { f -> f.copyTo(context.getDatabasePath(f.name).apply { parentFile!!.mkdirs() }, true) }
-        File(b, "datastore/settings.preferences_pb").copyTo(File(context.filesDir, "datastore/settings.preferences_pb").apply { parentFile!!.mkdirs() }, true)
+        loadSettings(File(b, "datastore/settings.preferences_pb"), context)
         File(b, "shared_prefs").listFiles()?.forEach { f -> f.copyTo(File(data, "shared_prefs/${f.name}").apply { parentFile!!.mkdirs() }, true) }
 
         // Every app the layout names, with the pack's icon for it.

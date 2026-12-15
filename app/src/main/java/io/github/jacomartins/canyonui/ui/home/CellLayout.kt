@@ -62,6 +62,9 @@ class CellLayout(context: Context, columns: Int, rows: Int) : ViewGroup(context)
     private var hintSpanY = 1
 
     init {
+        // Glass panes (folders, widget cards) cast a soft shadow past their cell (GlassLift);
+        // widgets still clip their own content.
+        clipChildren = false
         setWillNotDraw(false)
     }
 
