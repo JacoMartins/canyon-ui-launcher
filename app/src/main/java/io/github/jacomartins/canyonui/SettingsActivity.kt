@@ -418,10 +418,10 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
         ListGroup(title = str(R.string.widgets)) {
             row {
                 ListSwitchRow(
-                    stringResource(R.string.big_samsung_widgets), R.drawable.ph_widgets, Tiles.Blue,
+                    stringResource(R.string.big_builtin_widgets), R.drawable.ph_widgets, Tiles.Blue,
                     checked = s.bigSamsungWidgets,
                     onChange = { scope.launch { store.setBigSamsungWidgets(it) } },
-                    subtitle = stringResource(R.string.big_samsung_widgets_summary),
+                    subtitle = stringResource(R.string.big_builtin_widgets_summary),
                 )
             }
             row {
