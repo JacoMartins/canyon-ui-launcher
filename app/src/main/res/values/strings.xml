@@ -104,8 +104,8 @@
     <string name="gesture_service_description">Canyon UI uses this only to lock the phone and to pull down the notifications when you use those gestures on the home screen. It does not read what is on the screen. Some banking apps refuse to open while a service like this one is on; turn it off if yours does.</string>
     <string name="gesture_lock">Tap empty space to lock</string>
     <string name="gesture_lock_off">Off</string>
-    <string name="gesture_lock_double">Double tap</string>
-    <string name="gesture_lock_triple">Triple tap</string>
+    <string name="gesture_lock_double">Double</string>
+    <string name="gesture_lock_triple">Triple</string>
     <string name="gesture_notifications">Swipe down for notifications</string>
     <string name="gesture_needs_service">These gestures need the Canyon UI gestures accessibility service. Turn it on in the phone\'s accessibility settings (installed apps).</string>
     <string name="gesture_open_settings">Open accessibility settings</string>
@@ -136,6 +136,9 @@
     <string name="settings_look">Look and feel</string>
     <string name="settings_badges_gestures">Badges and gestures</string>
     <string name="about">About Canyon UI</string>
+    <string name="about_title">About</string>
+    <string name="about_private">Private by design</string>
+    <string name="about_private_summary">No internet access, no analytics and no ads: what you do on your phone stays on it.</string>
     <string name="about_version">Version %1$s</string>
     <string name="menu_pair_on">Show as a pair</string>
     <string name="menu_pair_off">Show as a folder</string>

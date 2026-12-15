@@ -93,7 +93,7 @@
     <string name="backup_failed">Não foi possível salvar o backup</string>
     <string name="backup_not_valid">Esse arquivo não é um backup do Canyon UI</string>
     <string name="badges">Indicadores de notificação</string>
-    <string name="badges_off">Desativados</string>
+    <string name="badges_off">Nenhum</string>
     <string name="badges_dots">Pontos</string>
     <string name="badges_numbers">Números</string>
     <string name="badges_need_access">Os indicadores precisam de acesso às notificações. O Canyon UI só conta as notificações de cada app; não as lê nem as guarda.</string>
@@ -103,8 +103,8 @@
     <string name="gesture_service_description">O Canyon UI usa isto só para bloquear o celular e abrir as notificações quando você faz esses gestos na tela inicial. Ele não lê o que está na tela. Alguns apps de banco não abrem enquanto um serviço como este está ativo; desative-o se o seu banco fizer isso.</string>
     <string name="gesture_lock">Tocar em espaço vazio para bloquear</string>
     <string name="gesture_lock_off">Desativado</string>
-    <string name="gesture_lock_double">Toque duplo</string>
-    <string name="gesture_lock_triple">Toque triplo</string>
+    <string name="gesture_lock_double">Duplo</string>
+    <string name="gesture_lock_triple">Triplo</string>
     <string name="gesture_notifications">Deslizar para baixo para notificações</string>
     <string name="gesture_needs_service">Estes gestos precisam do serviço de acessibilidade Gestos do Canyon UI. Ative-o nas configurações de acessibilidade do celular (apps instalados).</string>
     <string name="gesture_open_settings">Abrir configurações de acessibilidade</string>
@@ -135,6 +135,9 @@
     <string name="settings_look">Aparência</string>
     <string name="settings_badges_gestures">Indicadores e gestos</string>
     <string name="about">Sobre o Canyon UI</string>
+    <string name="about_title">Sobre</string>
+    <string name="about_private">Privado por natureza</string>
+    <string name="about_private_summary">Sem acesso à internet, sem análises e sem anúncios: o que você faz no telefone fica nele.</string>
     <string name="about_version">Versão %1$s</string>
     <string name="menu_pair_on">Mostrar como par</string>
     <string name="menu_pair_off">Mostrar como pasta</string>

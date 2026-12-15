@@ -153,6 +153,14 @@ fun SecondaryButton(
 /** A pill that is Primary when [selected] and Secondary otherwise (segmented choices). */
 @Composable
 fun ChoiceButton(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val m = modifier.semantics { this.selected = selected }
-    if (selected) PrimaryButton(text, onClick, m) else SecondaryButton(text, onClick, m)
+    // Choices share a row in equal thirds, so less room at the sides than a lone button leaves the
+    // label its full width ("Desativados", "Double") instead of an ellipsis.
+    PillButton(
+        onClick,
+        modifier.semantics { this.selected = selected },
+        if (selected) ButtonKind.Primary else ButtonKind.Secondary,
+        contentPadding = PaddingValues(horizontal = Spacing.smMd, vertical = Spacing.sm),
+    ) {
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+    }
 }
