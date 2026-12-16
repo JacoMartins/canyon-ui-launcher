@@ -113,6 +113,8 @@ import io.github.jacomartins.canyonui.ui.design.oneDepthBorder
 import io.github.jacomartins.canyonui.ui.design.oneDepthTopBorder
 import io.github.jacomartins.canyonui.ui.home.DragLayer
 import kotlin.math.roundToInt
+import io.github.jacomartins.canyonui.ui.design.homeBarSurface
+import androidx.compose.ui.layout.positionInRoot
 
 /** What the drawer asks the activity to do. */
 interface DrawerActions {
@@ -172,10 +174,11 @@ private val PillRest = 12.dp
 /** How far open the Apps screen is when the field leaves home's bar for its own place. */
 private const val TRAVEL_DOWN_FROM = 0.55f
 
-// The field's growth from home's compact Search button to the full bar, over this part of the
-// screen's opening.
-private const val GROW_FROM = 0.1f
-private const val GROW_TO = 0.6f
+/** The field's growth from home's compact Search button to the full bar, once the screen is open. */
+private const val GROW_MS = 420
+
+/** How much the field's contents fade, at most, half way through its growth. */
+private const val GROW_FADE = 0.5f
 
 /** How grown the field is before its mic and music buttons start to fade in. */
 private const val ICONS_FROM = 0.8f
@@ -425,12 +428,18 @@ private fun SearchPill(
     }
 
     val blurOn = io.github.jacomartins.canyonui.ui.design.WallpaperBackdrop.active.collectAsState().value != null
-    // Home's compact Search button: the field grows from it to the full bar as the screen
-    // opens (its magnifier and text are the button's; the mic and music fade in once wide).
-    val grow = model.bar?.takeIf { it.grows }?.let {
-        val k = ((model.progress - GROW_FROM) / (GROW_TO - GROW_FROM)).coerceIn(0f, 1f)
-        k * k * (3f - 2f * k)
-    } ?: 1f
+    // Home's compact Search button: the field keeps the button's size while the screen slides
+    // up, then grows to the full bar once it is open (growing during the slide felt rushed);
+    // its contents fade a little as it grows, and the mic and music fade in once it is wide.
+    val grows = model.bar?.grows == true
+    val screenOpen by remember { androidx.compose.runtime.derivedStateOf { model.progress >= 0.999f } }
+    val growAnim by animateFloatAsState(
+        if (grows && screenOpen) 1f else 0f,
+        androidx.compose.animation.core.tween(GROW_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "fieldGrow",
+    )
+    val grow = if (grows) growAnim else 1f
+    val contentAlpha = if (grows) 1f - GROW_FADE * kotlin.math.sin(Math.PI.toFloat() * grow) else 1f
     val homeBar = model.bar?.let { b ->
         if (!b.grows) b else {
             fun mix(a: Int, z: Int) = (a + (z - a) * grow).roundToInt()
@@ -447,6 +456,27 @@ private fun SearchPill(
     // letter spacing), so the bar and this field look the same.
     val barText = io.github.jacomartins.canyonui.ui.design.searchBarText()
     val gradColors = io.github.jacomartins.canyonui.ui.design.SearchIconGradient.colors(darkTheme).map { Color(it) }
+    // Opening from home with its search bar: over home's bar while the screen slides (against
+    // the slide), then up with the keyboard, or down to its place here. A function of the
+    // screen's state, so both the layer and the bar's lens (which must follow it) can ask.
+    fun androidx.compose.ui.unit.Density.travel(): Float {
+        val bar = homeBar
+        if (bar == null || !model.barTravel) return 0f
+        val ime = imeInsets.getBottom(this).toFloat()
+        val nav = navInsets.getBottom(this).toFloat()
+        val rest = PillRest.toPx()
+        val laidOut = maxOf(nav, ime) + rest // where the layout puts it (its bottom's height)
+        val target = if (model.keyboardTravel) {
+            maxOf(bar.bottom.toFloat(), laidOut)
+        } else {
+            val k = ((model.progress - TRAVEL_DOWN_FROM) / (1f - TRAVEL_DOWN_FROM)).coerceIn(0f, 1f)
+            val m = k * k * (3f - 2f * k)
+            maxOf(bar.bottom + (nav + rest - bar.bottom) * m, ime + rest)
+        }
+        return laidOut - target - model.offsetY
+    }
+    // The field's place in the screen before its travel (for the bar's lens).
+    val basePos = remember { arrayOf(androidx.compose.ui.geometry.Offset.Zero) }
     // Home's bar wears this look.
     androidx.compose.runtime.SideEffect { model.onPillStyle?.invoke(pillFill.toArgb(), pillContent.toArgb(), darkTheme) }
     Surface(
@@ -459,43 +489,37 @@ private fun SearchPill(
                     Modifier.padding(horizontal = 16.dp).fillMaxWidth(widthFraction).height(SearchPillHeight)
                 },
             )
-            .graphicsLayer {
-                // Opening from home with its search bar: over home's bar while the screen slides
-                // (against the slide), then up with the keyboard, or down to its place here.
-                val bar = homeBar
-                translationY = if (bar == null || !model.barTravel) 0f else {
-                    val ime = imeInsets.getBottom(this).toFloat()
-                    val nav = navInsets.getBottom(this).toFloat()
-                    val rest = PillRest.toPx()
-                    val laidOut = maxOf(nav, ime) + rest // where the layout puts it (its bottom's height)
-                    val target = if (model.keyboardTravel) {
-                        maxOf(bar.bottom.toFloat(), laidOut)
-                    } else {
-                        val k = ((model.progress - TRAVEL_DOWN_FROM) / (1f - TRAVEL_DOWN_FROM)).coerceIn(0f, 1f)
-                        val m = k * k * (3f - 2f * k)
-                        maxOf(bar.bottom + (nav + rest - bar.bottom) * m, ime + rest)
-                    }
-                    laidOut - target - model.offsetY
-                }
-            }
-            // No shadow under a see-through (blurred) field: it showed through and darkened it.
+            .onGloballyPositioned { basePos[0] = it.positionInRoot() }
+            .graphicsLayer { translationY = travel() }
             .then(
-                if (blurOn) Modifier
-                else Modifier.shadow(Spacing.sm, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.375f)),
-            )
-            .oneDepthBorder()
-            // Glass or frosted (by the Transparency setting) over the apps and the wallpaper.
-            .backdrop(CircleShape, withContent = true),
+                if (homeBar != null) {
+                    // Standing for home's bar: drawn by the bar's own code (its lens with lift,
+                    // fill, frost and ring), so nothing changes look as the screen opens.
+                    Modifier.homeBarSurface(pillFill, darkTheme, { basePos[0] }, { travel() })
+                } else {
+                    Modifier
+                        // No shadow under a see-through (blurred) field: it showed through and darkened it.
+                        .then(
+                            if (blurOn) Modifier
+                            else Modifier.shadow(Spacing.sm, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.375f)),
+                        )
+                        .oneDepthBorder()
+                        // Glass or frosted (by the Transparency setting) over the apps and the wallpaper.
+                        .backdrop(CircleShape, withContent = true)
+                },
+            ),
         shape = CircleShape,
-        // Home's search bar's look (its tint and frost), with an effect behind it; the theme's
-        // own solid field without one.
-        color = pillFill,
+        // Its own field: the bar's tint with an effect behind it, the theme's solid field
+        // without one. Standing for home's bar, its background is drawn above instead.
+        color = if (homeBar != null) Color.Transparent else pillFill,
         onClick = { focus.requestFocus() },
     ) {
         Row(
-            Modifier.drawBehind {
-                if (blurOn && !darkTheme) drawRect(Color(io.github.jacomartins.canyonui.ui.design.Frost.HAZE))
-            },
+            Modifier
+                .graphicsLayer { alpha = contentAlpha }
+                .drawBehind {
+                    if (homeBar == null && blurOn && !darkTheme) drawRect(Color(io.github.jacomartins.canyonui.ui.design.Frost.HAZE))
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A bigger search icon in the light blue to teal gradient (deeper in dark mode).
