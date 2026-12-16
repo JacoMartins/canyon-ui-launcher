@@ -113,6 +113,13 @@ object FakeDevice {
         }
         installWallpaper(context)
         seedHome(context)
+        seedUsage(context)
+    }
+
+    /** Two recent searches (the launches for Suggested are recorded by the search shots). */
+    private fun seedUsage(context: Context) {
+        context.getSharedPreferences("search", Context.MODE_PRIVATE).edit()
+            .putString("recents", "weather tomorrow\nnotes").commit()
     }
 
     /**
