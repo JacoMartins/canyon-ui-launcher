@@ -92,7 +92,8 @@ private val TIP_EASE = listOf(0f to 1f, .25f to .84f, .5f to .5f, .75f to .16f, 
  * these values, in Compose ([oneDepthBorder]) and in Views ([DepthRingPainter]), in every mode.
  */
 object OneDepthBorder {
-    val Width = 1.dp
+    /** 0.75dp (asked for; was 1dp): a hairline, as liquid glass's. */
+    val Width = 0.75.dp
     val Light = DepthLight.Button
     const val ALPHA_DARK = 0.40f
     const val ALPHA_LIGHT = 0.60f
@@ -106,10 +107,10 @@ object OneDepthBorder {
  */
 private fun Modifier.depthRing(
     cornerRadius: Dp? = null,
-    width: Dp = 1.dp,
+    width: Dp = OneDepthBorder.Width,
     alpha: Float = 0.333f,
     light: DepthLight = DepthLight.Surface,
-    sideWidth: Dp = 1.dp,
+    sideWidth: Dp = OneDepthBorder.Width,
     sideAlpha: Float = 0.20f,
     sideColor: Color = Color.Black,
 ): Modifier = this
