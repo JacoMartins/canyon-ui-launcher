@@ -57,8 +57,8 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         }
 
     /**
-     * The small button (iOS's style): a centred pill with just "Search", no icons (asked for);
-     * its parent sizes it by [compactWidth].
+     * The small button (iOS's style): a centred pill with a magnifier and "Search", both in the
+     * text's colour (asked for); its parent sizes it by [compactWidth].
      */
     var compact = false
         set(value) {
@@ -69,8 +69,8 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
             invalidate()
         }
 
-    /** The button's size: the label with 22dp either side; 40dp tall. */
-    fun compactWidth(): Int = (2 * COMPACT_PAD_DP * d + text.measureText(label)).roundToInt()
+    /** The button's size: 18dp in, a 16dp magnifier, 6dp, the label, 20dp out; 40dp tall. */
+    fun compactWidth(): Int = ((18 + 16 + 6 + 20) * d + text.measureText(label)).roundToInt()
 
     fun compactHeight(): Int = (40 * d).roundToInt()
 
@@ -194,7 +194,13 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         // down), so the two bars line up to the pixel.
         val baseline = height / 2f - (text.descent() + text.ascent()) / 2f
         if (compact) {
-            canvas.drawText(label, (width - text.measureText(label)) / 2f, baseline, text)
+            val size = (16 * d).roundToInt()
+            val left = (18 * d).roundToInt()
+            val top = (height - size) / 2
+            icon.colorFilter = PorterDuffColorFilter(text.color, PorterDuff.Mode.SRC_IN)
+            icon.setBounds(left, top, left + size, top + size)
+            icon.draw(canvas)
+            canvas.drawText(label, (left + size + (6 * d).roundToInt()).toFloat(), baseline, text)
             return
         }
         val iconSize = (24 * d).roundToInt()
@@ -221,7 +227,6 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
 
     private companion object {
         const val MIC_AREA_DP = 56
-        const val COMPACT_PAD_DP = 22
         const val MUSIC_AREA_DP = 48
 
         /** Home's bar keeps this much of the field's opacity. */

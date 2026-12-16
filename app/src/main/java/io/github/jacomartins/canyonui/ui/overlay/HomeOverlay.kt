@@ -362,14 +362,14 @@ private fun FolderPopup(folder: FolderEntry, state: OverlayState, actions: Overl
                     value = title,
                     onValueChange = { title = it.take(40) },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineMedium.copy(color = Color.White, textAlign = TextAlign.Center, shadow = TitleShadow),
+                    textStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = Color.White, textAlign = TextAlign.Center, shadow = TitleShadow),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (title.trim() != folder.title) actions.renameFolder(folder, title) }),
                     modifier = Modifier.weight(1f).semantics { contentDescription = nameLabel },
                     decorationBox = { inner ->
                         Box(contentAlignment = Alignment.Center) {
-                            if (title.isEmpty()) Text(stringResource(R.string.folder_default_title), style = MaterialTheme.typography.headlineMedium.copy(shadow = TitleShadow), color = Color.White.copy(alpha = 0.7f))
+                            if (title.isEmpty()) Text(stringResource(R.string.folder_default_title), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, shadow = TitleShadow), color = Color.White.copy(alpha = 0.7f))
                             inner()
                         }
                     },

@@ -72,7 +72,8 @@ fun launcherTypography(inter: Boolean): Typography = Typography(
         titleSmall = t.titleSmall.weight(FontWeight.Medium),
         // Canyon Orchestrator's scale (OneDepth Kotlin's): titles bold, card and sheet titles
         // semibold, labels and buttons semibold, reading text regular.
-        labelLarge = t.labelLarge.weight(FontWeight.SemiBold),
+        // Medium: SemiBold read too heavy in Inter (asked for).
+        labelLarge = t.labelLarge.weight(FontWeight.Medium),
         labelMedium = t.labelMedium.weight(FontWeight.Medium),
         labelSmall = t.labelSmall.weight(FontWeight.Medium),
     )
@@ -102,15 +103,15 @@ val InterFamily = FontFamily(
     androidx.compose.ui.text.font.Font(io.github.jacomartins.canyonui.R.font.inter_bold, FontWeight.Bold),
 )
 
-/** Text on buttons (Canyon Orchestrator's): body large, semibold. */
+/** Text on buttons (Canyon Orchestrator's): body large, medium (semibold read too heavy). */
 val ButtonText: TextStyle
     @androidx.compose.runtime.Composable
     get() = androidx.compose.material3.MaterialTheme.typography.bodyLarge.let { body ->
         body.copy(
-            fontWeight = FontWeight.SemiBold,
-            // Inter carries its own semibold; the phone's font gets one made at weight 600.
+            fontWeight = FontWeight.Medium,
+            // Inter carries its own medium; the phone's font gets one made at weight 500.
             fontFamily = if (body.fontFamily == InterFamily) InterFamily
-            else FontFamily(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)),
+            else FontFamily(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 500, false)),
         )
     }
 
