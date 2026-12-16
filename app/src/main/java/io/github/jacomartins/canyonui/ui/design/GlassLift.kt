@@ -19,7 +19,7 @@ object GlassLift {
     const val SHADOW_ALPHA = 0.20f
 
     /** The rim glint's strength (0..1). */
-    const val GLINT = 0.9f
+    const val GLINT = 0.675f // 0.75 of the first pass: on the phone it read too strong
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var blurFor = -1f

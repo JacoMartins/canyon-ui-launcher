@@ -72,7 +72,7 @@ internal object GlassShader {
             // where the edge faces the light at the top left and its reflection at the bottom
             // right, with a faint sheen down the bend band from the top. Screen-blended, so it
             // lightens without washing the colour out.
-            float rim = pow(clamp(1.0 + d / (2.5 * px), 0.0, 1.0), 1.5) * clamp(0.5 - d, 0.0, 1.0);
+            float rim = pow(clamp(1.0 + d / (1.5 * px), 0.0, 1.0), 1.5) * clamp(0.5 - d, 0.0, 1.0);
             float facing = abs(dot(n, normalize(float2(-0.55, -0.83))));
             float light = rim * pow(facing, 3.0) * glint
                 + lens * glint * 0.22 * clamp(0.5 - 0.5 * n.y, 0.0, 1.0);
