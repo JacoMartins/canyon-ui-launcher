@@ -93,7 +93,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         solid = dark
         this.fill.color = fill
         applyContent(content)
-        PorterDuffColorFilter(io.github.jacomartins.canyonui.ui.design.searchBarMic(content), PorterDuff.Mode.SRC_IN).let { mic.colorFilter = it; note.colorFilter = it }
+        PorterDuffColorFilter(io.github.jacomartins.canyonui.ui.design.searchBarMic(content, dark), PorterDuff.Mode.SRC_IN).let { mic.colorFilter = it; note.colorFilter = it }
         invalidate()
     }
 
