@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.jacomartins.canyonui"
         minSdk = 29
         targetSdk = 37
-        versionCode = 192
-        versionName = "2.0.2"
+        versionCode = 193
+        versionName = "2.0.3"
     }
 
     signingConfigs {

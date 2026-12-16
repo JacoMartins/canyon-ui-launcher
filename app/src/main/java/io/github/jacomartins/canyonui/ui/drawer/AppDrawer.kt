@@ -175,10 +175,13 @@ private val PillRest = 12.dp
 private const val TRAVEL_DOWN_FROM = 0.55f
 
 /** The field's growth from home's compact Search button to the full bar, once the screen is open. */
-private const val GROW_MS = 420
+private const val GROW_MS = 280
 
-/** How much the field's contents fade, at most, half way through its growth. */
-private const val GROW_FADE = 0.5f
+/** The part of the growth in which the button's contents fade out; the full field's fade in after. */
+private const val GROW_FADE_OUT = 0.35f
+
+/** Where in the growth the full field's contents start to fade in. */
+private const val GROW_FADE_IN = 0.55f
 
 /** How grown the field is before its mic and music buttons start to fade in. */
 private const val ICONS_FROM = 0.8f
@@ -432,14 +435,21 @@ private fun SearchPill(
     // up, then grows to the full bar once it is open (growing during the slide felt rushed);
     // its contents fade a little as it grows, and the mic and music fade in once it is wide.
     val grows = model.bar?.grows == true
-    val screenOpen by remember { androidx.compose.runtime.derivedStateOf { model.progress >= 0.999f } }
+    val screenOpen by remember { androidx.compose.runtime.derivedStateOf { model.progress >= 0.97f } }
     val growAnim by animateFloatAsState(
         if (grows && screenOpen) 1f else 0f,
         androidx.compose.animation.core.tween(GROW_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         label = "fieldGrow",
     )
     val grow = if (grows) growAnim else 1f
-    val contentAlpha = if (grows) 1f - GROW_FADE * kotlin.math.sin(Math.PI.toFloat() * grow) else 1f
+    // Out with the button's look, in with the field's: the contents are hidden while the shape grows,
+    // so the squeezed "Se…" of the small button never shows stretched.
+    val contentAlpha = when {
+        !grows || grow >= 1f -> 1f
+        grow < GROW_FADE_OUT -> 1f - grow / GROW_FADE_OUT
+        grow < GROW_FADE_IN -> 0f
+        else -> (grow - GROW_FADE_IN) / (1f - GROW_FADE_IN)
+    }
     val homeBar = model.bar?.let { b ->
         if (!b.grows) b else {
             fun mix(a: Int, z: Int) = (a + (z - a) * grow).roundToInt()
