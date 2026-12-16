@@ -23,7 +23,8 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     // Canyon Orchestrator's grouped lists: a caption above the panel, in the secondary colour.
     Text(
         text,
-        style = MaterialTheme.typography.bodyMedium,
+        // 13sp: a step under the rows' text, so it reads as a caption (asked for: smaller).
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )

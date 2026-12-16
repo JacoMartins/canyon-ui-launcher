@@ -132,11 +132,10 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        // Page title (h1): semibold, 24sp (smaller, asked for), lined up with the text inside
-        // the containers.
+        // Page title (h1): bold, lined up with the text inside the containers.
         Text(
             stringResource(R.string.home_settings),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(start = Spacing.mdLg, top = Spacing.lg, bottom = Spacing.md),
         )
         // Radio buttons and switches without Material's extra 48dp touch padding, so they line
