@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.jacomartins.canyonui"
         minSdk = 29
         targetSdk = 37
-        versionCode = 188
-        versionName = "1.9.8"
+        versionCode = 192
+        versionName = "2.0.2"
     }
 
     signingConfigs {
@@ -62,6 +62,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // The design screenshots run only when asked for (design/render.sh passes -Pdesign):
+            // they start Robolectric and render whole screens, far slower than the other tests.
+            if (!project.hasProperty("design")) it.exclude("**/design/*Shots*")
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             it.systemProperty("roborazzi.test.record", "true")

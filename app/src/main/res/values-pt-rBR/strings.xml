@@ -129,8 +129,8 @@
     <string name="no_room">Sem espaço aqui</string>
     <!-- Widgets (Stage 3) -->
     <string name="home_screen_section">Tela inicial</string>
-    <string name="big_samsung_widgets">Widgets da Samsung maiores</string>
-    <string name="big_samsung_widgets_summary">Desenha o relógio, o calendário, o clima e outros widgets da Samsung com texto maior, como no One UI, encaixados no seu espaço.</string>
+    <string name="big_builtin_widgets">Widgets do sistema maiores</string>
+    <string name="big_builtin_widgets_summary">Desenha o relógio, o calendário, o clima e outros widgets que vêm com o celular com texto maior, encaixados no seu espaço.</string>
     <string name="settings_icons">Ícones</string>
     <string name="settings_look">Aparência</string>
     <string name="settings_badges_gestures">Indicadores e gestos</string>

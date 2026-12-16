@@ -522,7 +522,7 @@ private fun SearchPill(
                     Icon(painterResource(R.drawable.ph_close), contentDescription = stringResource(R.string.clear_search), tint = pillContent, modifier = Modifier.size(20.dp))
                 }
                 voiceSearch != null || model.music -> Row(Modifier.padding(end = 4.dp)) {
-                    val iconTint = Color(io.github.jacomartins.canyonui.ui.design.searchBarMic(pillContent.toArgb()))
+                    val iconTint = Color(io.github.jacomartins.canyonui.ui.design.searchBarMic(pillContent.toArgb(), darkTheme))
                     if (model.music) {
                         IconButton(onClick = musicSearch) {
                             Icon(painterResource(R.drawable.ph_waveform), contentDescription = stringResource(R.string.music_search), tint = iconTint, modifier = Modifier.size(20.dp))

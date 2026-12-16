@@ -130,8 +130,8 @@
     <string name="no_room">No room here</string>
     <!-- Widgets (Stage 3) -->
     <string name="home_screen_section">Home screen</string>
-    <string name="big_samsung_widgets">Bigger Samsung widgets</string>
-    <string name="big_samsung_widgets_summary">Draws the clock, calendar, weather and other Samsung widgets with bigger text, as on One UI, fitted to their space.</string>
+    <string name="big_builtin_widgets">Bigger built-in widgets</string>
+    <string name="big_builtin_widgets_summary">Draws the clock, calendar, weather and other widgets that come with the phone with bigger text, fitted to their space.</string>
     <string name="settings_icons">Icons</string>
     <string name="settings_look">Look and feel</string>
     <string name="settings_badges_gestures">Badges and gestures</string>

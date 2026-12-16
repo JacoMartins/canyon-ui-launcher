@@ -52,8 +52,12 @@ fun searchBarContent(): Color = if (isDarkSurface()) Color(0xFFBDBDC2) else Mate
 /** How much nearer white the microphone is than the placeholder (asked lighter). */
 const val MIC_LIGHTEN = 0.45f
 
-/** The microphone's colour on the bars: the placeholder's, lighter. */
-fun searchBarMic(content: Int): Int = androidx.core.graphics.ColorUtils.blendARGB(content, 0xFFFFFFFF.toInt(), MIC_LIGHTEN)
+/**
+ * The microphone's (and music button's) colour on the bars: the placeholder's, lighter on the
+ * dark bar; the placeholder's own on the light one (lighter, it faded into a light wallpaper).
+ */
+fun searchBarMic(content: Int, dark: Boolean): Int =
+    if (dark) androidx.core.graphics.ColorUtils.blendARGB(content, 0xFFFFFFFF.toInt(), MIC_LIGHTEN) else content
 
 /** Typed text on the bars. */
 @Composable
