@@ -80,7 +80,11 @@ internal object GlassShader {
             // sharply where the straight bottom edge meets the curve (asked for).
             float facing = 0.5 * up + 0.7 * down;
             float light = rim * facing * glint + lens * glint * 0.22 * down;
-            c = c + (half3(1.0) - c) * half(clamp(light, 0.0, 1.0));
+            // Overlay-blended (experiment, as the border): light keeps the colour behind it and
+            // deepens it, as if caught and tinted in the glass, instead of whitening it. 0.5 is
+            // neutral, so no light leaves the colour as it is.
+            half l = half(0.5 + 0.5 * clamp(light * 1.6, 0.0, 1.0));
+            c = mix(2.0 * c * l, half3(1.0) - 2.0 * (half3(1.0) - c) * (1.0 - l), step(half3(0.5), c));
             return half4(c, 1.0);
         }
     """

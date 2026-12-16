@@ -99,6 +99,17 @@ object OneDepthBorder {
     const val ALPHA_LIGHT = 0.60f
     const val SIDE_ALPHA_DARK = 0.40f
     const val SIDE_ALPHA_LIGHT = 0.25f
+
+    /**
+     * Experiment: the lit rim is overlay-blended, so it brightens what is under it and keeps (and
+     * deepens) its colour, like light caught in the edge of tinted glass, instead of laying plain
+     * white over it. Overlay changes dark colours less than white does, so the rim is drawn
+     * [OVERLAY_GAIN] stronger, with a faint plain white line ([OVERLAY_WHITE] of the old one)
+     * kept on top so the edge still reads over black.
+     */
+    const val OVERLAY = true
+    const val OVERLAY_GAIN = 1.8f
+    const val OVERLAY_WHITE = 0.35f
 }
 
 /**
@@ -144,7 +155,12 @@ private fun Modifier.depthRing(
         onDrawWithContent {
             drawContent()
             // 1) Lit ring, inset by the side stroke so a crescent opens at each tip.
-            drawRoundRect(ringBrush, ringTopLeft, ringSize, ringRadius, style = ringStroke, alpha = alpha)
+            if (OneDepthBorder.OVERLAY) {
+                drawRoundRect(ringBrush, ringTopLeft, ringSize, ringRadius, style = ringStroke, alpha = (alpha * OneDepthBorder.OVERLAY_GAIN).coerceAtMost(1f), blendMode = BlendMode.Overlay)
+                drawRoundRect(ringBrush, ringTopLeft, ringSize, ringRadius, style = ringStroke, alpha = alpha * OneDepthBorder.OVERLAY_WHITE)
+            } else {
+                drawRoundRect(ringBrush, ringTopLeft, ringSize, ringRadius, style = ringStroke, alpha = alpha)
+            }
             // 2) Dark tips easing to transparent along the straight edges.
             if (sideBrush != null) {
                 drawRoundRect(sideBrush, sideTopLeft, sideSize, sideRadius, style = sideStroke, alpha = sideAlpha)

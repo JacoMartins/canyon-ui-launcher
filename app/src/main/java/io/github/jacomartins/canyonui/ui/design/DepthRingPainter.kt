@@ -1,5 +1,6 @@
 package io.github.jacomartins.canyonui.ui.design
 
+import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -18,6 +19,11 @@ import kotlin.math.pow
 class DepthRingPainter(density: Float) {
     private val width = density * OneDepthBorder.Width.value
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = width
+    }
+    // The overlay pass of the rim (OneDepthBorder.OVERLAY) and the faint white line over it.
+    private val ringWhite = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = width
     }
@@ -42,13 +48,14 @@ class DepthRingPainter(density: Float) {
         val s = width
         if (w != cachedW || h != cachedH || r != cachedR || dark != cachedDark || rect.top != cachedTop || rect.left != cachedLeft) {
             cachedW = w; cachedH = h; cachedR = r; cachedDark = dark; cachedTop = rect.top; cachedLeft = rect.left
-            ring.shader = litGradient(rect.top, h, r, if (dark) BUTTON_ALPHA_DARK else BUTTON_ALPHA_LIGHT)
+            setRing(rect.top, h, r, dark)
             side.shader = if (s > 0f) tipGradient(rect.left, w, r, if (dark) SIDE_ALPHA_DARK else SIDE_ALPHA_LIGHT) else null
         }
         val half = width / 2f
         tmp.set(rect.left + s + half, rect.top + half, rect.right - s - half, rect.bottom - half)
         val rr = (r - half).coerceAtLeast(0f)
         canvas.drawRoundRect(tmp, rr, rr, ring)
+        if (OneDepthBorder.OVERLAY) canvas.drawRoundRect(tmp, rr, rr, ringWhite)
         if (s > 0f) {
             tmp.set(rect.left + s / 2f, rect.top + s / 2f, rect.right - s / 2f, rect.bottom - s / 2f)
             val sr = (r - s / 2f).coerceAtLeast(0f)
@@ -65,11 +72,23 @@ class DepthRingPainter(density: Float) {
         if (h <= 0f) return
         if (h != cachedH || bounds.top != cachedTop || bounds.left != cachedLeft || dark != cachedDark || cachedR != -2f) {
             cachedW = bounds.width(); cachedH = h; cachedR = -2f; cachedDark = dark; cachedTop = bounds.top; cachedLeft = bounds.left
-            ring.shader = litGradient(bounds.top, h, radius, if (dark) BUTTON_ALPHA_DARK else BUTTON_ALPHA_LIGHT)
+            setRing(bounds.top, h, radius, dark)
             side.shader = tipGradient(bounds.left, bounds.width(), radius, if (dark) SIDE_ALPHA_DARK else SIDE_ALPHA_LIGHT)
         }
         canvas.drawPath(path, ring)
+        if (OneDepthBorder.OVERLAY) canvas.drawPath(path, ringWhite)
         canvas.drawPath(path, side)
+    }
+
+    private fun setRing(top: Float, h: Float, r: Float, dark: Boolean) {
+        val alpha = if (dark) BUTTON_ALPHA_DARK else BUTTON_ALPHA_LIGHT
+        if (OneDepthBorder.OVERLAY) {
+            ring.shader = litGradient(top, h, r, (alpha * OneDepthBorder.OVERLAY_GAIN).coerceAtMost(1f))
+            ring.blendMode = BlendMode.OVERLAY
+            ringWhite.shader = litGradient(top, h, r, alpha * OneDepthBorder.OVERLAY_WHITE)
+        } else {
+            ring.shader = litGradient(top, h, r, alpha)
+        }
     }
 
     // The same light as the Compose border: only as far as the corners' curve ([litStops]).
