@@ -68,14 +68,16 @@ internal object GlassShader {
                 image.eval(xy - shift * 1.06).r,
                 image.eval(xy - shift).g,
                 image.eval(xy - shift * 0.94).b);
-            // The rim's glint (GlassLift): a thin line of light just inside the edge, brightest
-            // where the edge faces the light at the top left and its reflection at the bottom
-            // right, with a faint sheen down the bend band from the top. Screen-blended, so it
-            // lightens without washing the colour out.
+            // The rim's light (GlassLift), as iOS's liquid glass: a hairline just inside the
+            // edge, faint along the top and brighter along the bottom (light gathers there in
+            // thick glass), wrapping round each corner's curve and fading up the sides, which
+            // stay dark. Inside, a soft brighter band above the bottom edge. Screen-blended, so
+            // it lightens without washing the colour out.
             float rim = pow(clamp(1.0 + d / (1.5 * px), 0.0, 1.0), 1.5) * clamp(0.5 - d, 0.0, 1.0);
-            float facing = abs(dot(n, normalize(float2(-0.55, -0.83))));
-            float light = rim * pow(facing, 3.0) * glint
-                + lens * glint * 0.22 * clamp(0.5 - 0.5 * n.y, 0.0, 1.0);
+            float up = clamp(-n.y, 0.0, 1.0);
+            float down = clamp(n.y, 0.0, 1.0);
+            float facing = 0.55 * up * up + down * down;
+            float light = rim * facing * glint + lens * glint * 0.22 * down;
             c = c + (half3(1.0) - c) * half(clamp(light, 0.0, 1.0));
             return half4(c, 1.0);
         }

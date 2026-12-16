@@ -227,6 +227,16 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
                     subtitle = stringResource(R.string.home_search_bar_summary),
                 )
             }
+            if (s.searchBar) row {
+                ListContentRow {
+                    Text(stringResource(R.string.search_style), style = MaterialTheme.typography.bodyLarge)
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChoiceButton(stringResource(R.string.search_style_button), s.searchButton, { scope.launch { store.setSearchButton(true) } }, Modifier.weight(1f))
+                        ChoiceButton(stringResource(R.string.search_style_bar), !s.searchButton, { scope.launch { store.setSearchButton(false) } }, Modifier.weight(1f))
+                    }
+                }
+            }
             row {
                 ListContentRow {
                     // Saved when the finger lifts; the bar follows live meanwhile.

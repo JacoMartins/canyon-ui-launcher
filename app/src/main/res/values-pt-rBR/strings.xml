@@ -225,6 +225,9 @@
     <string name="music_search_apps">Apps de pesquisa de música</string>
     <string name="home_search_bar">Barra de pesquisa no lugar dos pontos</string>
     <string name="home_search_bar_summary">Uma barra de pesquisa acima do dock no lugar dos pontos das páginas, com mais espaço na tela inicial. Toque e segure nela para colocar um widget de pesquisa no lugar (o do Google, por exemplo).</string>
+    <string name="search_style">Busca na tela inicial</string>
+    <string name="search_style_button">Botão</string>
+    <string name="search_style_bar">Barra</string>
     <string name="search_bar_choose_widget">Escolher widget de pesquisa</string>
     <string name="search_bar_use_own">Usar a barra de pesquisa do Canyon</string>
     <string name="app_font">Fonte do Canyon UI</string>

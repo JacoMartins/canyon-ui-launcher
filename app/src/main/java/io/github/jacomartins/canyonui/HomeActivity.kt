@@ -543,6 +543,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
                     }
                     phonePalette = s.phonePalette
                     if (boundOnce) home.searchBarMode = s.searchBar else searchBarSetting = s.searchBar
+                    home.searchBar.compact = s.searchButton
                     if (searchWidgetId != s.searchWidgetId) {
                         searchWidgetId = s.searchWidgetId
                         applySearchWidget()

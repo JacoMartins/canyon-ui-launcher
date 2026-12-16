@@ -237,7 +237,12 @@ class HomeScreenLayout(context: Context, columns: Int, rows: Int, dockSlots: Int
         editBackdrop.measure(exactly(w), exactly(h))
         workspace.measure(exactly(contentW), exactly(workspaceH))
         indicator.measure(exactly(contentW), exactly(dotsHeight))
-        searchBar.measure(exactly(contentW - 2 * barMarginH), exactly(barHeight))
+        // The button: as wide as its content (never wider than the bar), centred below.
+        if (searchBar.compact) {
+            searchBar.measure(exactly(minOf(searchBar.compactWidth(), contentW - 2 * barMarginH)), exactly(searchBar.compactHeight()))
+        } else {
+            searchBar.measure(exactly(contentW - 2 * barMarginH), exactly(barHeight))
+        }
         // A widget gets the width of a full-width widget on the pages, and the whole area's height.
         searchWidget?.measure(exactly(contentW - 2 * widgetMarginH), exactly(barArea))
         hotseat.measure(exactly(contentW - 2 * dockMarginH), exactly(dockHeight))
@@ -254,8 +259,10 @@ class HomeScreenLayout(context: Context, columns: Int, rows: Int, dockSlots: Int
         // The dots in the middle of their area (the bar's, when it is on).
         val dotsTop = indicatorTop + (dockTop - indicatorTop - dotsHeight) / 2
         indicator.layout(insetLeft, dotsTop, insetLeft + indicator.measuredWidth, dotsTop + dotsHeight)
-        val barTop = indicatorTop + (dockTop - indicatorTop - barHeight) / 2
-        searchBar.layout(insetLeft + barMarginH, barTop, insetLeft + barMarginH + searchBar.measuredWidth, barTop + barHeight)
+        val sbH = searchBar.measuredHeight
+        val barTop = indicatorTop + (dockTop - indicatorTop - sbH) / 2
+        val barLeft = if (searchBar.compact) insetLeft + (w - insetLeft - insetRight - searchBar.measuredWidth) / 2 else insetLeft + barMarginH
+        searchBar.layout(barLeft, barTop, barLeft + searchBar.measuredWidth, barTop + sbH)
         searchWidget?.let { v ->
             v.layout(insetLeft + widgetMarginH, indicatorTop, insetLeft + widgetMarginH + v.measuredWidth, indicatorTop + v.measuredHeight)
         }

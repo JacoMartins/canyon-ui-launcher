@@ -226,6 +226,9 @@
     <string name="music_search_apps">Music search apps</string>
     <string name="home_search_bar">Search bar instead of page dots</string>
     <string name="home_search_bar_summary">A search bar above the dock in place of the page dots, with more room around home. Touch and hold it to put a search widget there instead (Google\'s, for example).</string>
+    <string name="search_style">Search on home</string>
+    <string name="search_style_button">Button</string>
+    <string name="search_style_bar">Bar</string>
     <string name="search_bar_choose_widget">Choose search widget</string>
     <string name="search_bar_use_own">Use Canyon search bar</string>
     <string name="app_font">Canyon UI typeface</string>

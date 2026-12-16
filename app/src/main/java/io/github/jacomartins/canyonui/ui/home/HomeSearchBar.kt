@@ -25,7 +25,7 @@ import io.github.jacomartins.canyonui.ui.design.WallpaperBackdrop
  * search field while it slides up).
  */
 @SuppressLint("ViewConstructor") // Created in code only; never inflated from XML.
-class HomeSearchBar(context: Context, private val plain: Boolean = false) : View(context) {
+class HomeSearchBar(context: Context, private val plain: Boolean = false) : View(context), io.github.jacomartins.canyonui.ui.design.AppFont.Follower {
     private val d = resources.displayMetrics.density
     private val rect = RectF()
     private val path = Path()
@@ -36,7 +36,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
     // The field's text: 16sp in the phone's font, medium weight (the theme's titleMedium).
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 16f, resources.displayMetrics)
-        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 500, false)
+        typeface = io.github.jacomartins.canyonui.ui.design.AppFont.typeface(context, 500)
     }
     // Bold here (asked for, the one exception to the regular icons), as in the search field.
     private val icon = ContextCompat.getDrawable(context, R.drawable.ph_search_bold)!!.mutate()
@@ -55,6 +55,30 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         set(value) {
             if (field != value) { field = value; invalidate() }
         }
+
+    /**
+     * The small button (iOS's style): a centred pill with just "Search", no icons (asked for);
+     * its parent sizes it by [compactWidth].
+     */
+    var compact = false
+        set(value) {
+            if (field == value) return
+            field = value
+            text.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, if (value) 15f else 16f, resources.displayMetrics)
+            requestLayout()
+            invalidate()
+        }
+
+    /** The button's size: the label with 22dp either side; 40dp tall. */
+    fun compactWidth(): Int = (2 * COMPACT_PAD_DP * d + text.measureText(label)).roundToInt()
+
+    fun compactHeight(): Int = (40 * d).roundToInt()
+
+    override fun onAppFontChanged() {
+        text.typeface = io.github.jacomartins.canyonui.ui.design.AppFont.typeface(context, 500)
+        requestLayout()
+        invalidate()
+    }
 
     /** Light labels (dark wallpaper behind) or dark ones. */
     var darkBehind = true
@@ -132,14 +156,15 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         if (plain) importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         setColors(0xFFFFFFFF.toInt(), true)
         if (!plain) WallpaperBackdrop.track(this)
+        io.github.jacomartins.canyonui.ui.design.AppFont.follow(this)
     }
 
     /** Whether the last tap was on the microphone. */
-    fun tappedMic(): Boolean = voice && lastTouchX >= width - MIC_AREA_DP * d
+    fun tappedMic(): Boolean = !compact && voice && lastTouchX >= width - MIC_AREA_DP * d
 
     /** Whether the last tap was on the music button (left of the microphone, or in its place). */
     fun tappedMusic(): Boolean {
-        if (!music) return false
+        if (!music || compact) return false
         val end = if (voice) width - MIC_AREA_DP * d else width.toFloat()
         return lastTouchX >= end - (if (voice) MUSIC_AREA_DP else MIC_AREA_DP) * d && lastTouchX < end
     }
@@ -167,10 +192,14 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         // it, a 20dp microphone 18dp from the end.
         // Rounded to whole pixels as the search field's layout rounds dp (to the nearest, not
         // down), so the two bars line up to the pixel.
+        val baseline = height / 2f - (text.descent() + text.ascent()) / 2f
+        if (compact) {
+            canvas.drawText(label, (width - text.measureText(label)) / 2f, baseline, text)
+            return
+        }
         val iconSize = (24 * d).roundToInt()
         val left = (18 * d).roundToInt()
         drawSearchIcon(canvas, left, (height - iconSize) / 2, iconSize)
-        val baseline = height / 2f - (text.descent() + text.ascent()) / 2f
         canvas.drawText(label, (left + iconSize + (12 * d).roundToInt()).toFloat(), baseline, text)
         if (voice) {
             val size = (20 * d).roundToInt()
@@ -192,6 +221,7 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
 
     private companion object {
         const val MIC_AREA_DP = 56
+        const val COMPACT_PAD_DP = 22
         const val MUSIC_AREA_DP = 48
 
         /** Home's bar keeps this much of the field's opacity. */

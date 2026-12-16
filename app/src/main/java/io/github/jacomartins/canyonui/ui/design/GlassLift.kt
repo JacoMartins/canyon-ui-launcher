@@ -7,8 +7,8 @@ import android.graphics.Path
 
 /**
  * What lifts the glass off the wallpaper, as iOS's liquid glass does: a wide, faint ambient
- * shadow under the pane, and a glint along the rim where it faces the light (top left, and its
- * reflection at the bottom right). The glint is drawn by the lens ([GlassShader]); the depth
+ * shadow under the pane, and a hairline of light along the rim (faint at the top, brighter at the
+ * bottom, dark at the sides). The glint is drawn by the lens ([GlassShader]); the depth
  * ring still draws the border on top. Glass surfaces only (folders, the search bar, widget
  * cards), never icons.
  */
