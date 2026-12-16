@@ -8,7 +8,6 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageInfo
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
@@ -17,6 +16,7 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Process
 import io.github.jacomartins.canyonui.R
+import io.github.jacomartins.canyonui.wallpaper.DayGradient
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
@@ -197,11 +197,23 @@ object FakeDevice {
         (Color.blue(c) * (1 - t) + Color.blue(w) * t).toInt(),
     )
 
+    /**
+     * Canyon's own day gradient at dusk, drawn here so the shots use no outside picture. It is
+     * worked out at a quarter size (the gradient is smooth) and scaled up.
+     */
     val wallpaper: Bitmap by lazy {
-        javaClass.classLoader!!.getResourceAsStream("design/wallpaper.png").use { BitmapFactory.decodeStream(it) }
+        val w = 270
+        val h = 585
+        val sky = DayGradient.at(WALLPAPER_MINUTE)
+        val palette = DayGradient.palette(sky)
+        val aspect = h.toFloat() / w
+        val pixels = IntArray(w * h) { i ->
+            val c = DayGradient.color(palette, sky, (i % w + 0.5f) / w, (i / w + 0.5f) / h, aspect)
+            Color.rgb((c[0].coerceIn(0f, 1f) * 255).toInt(), (c[1].coerceIn(0f, 1f) * 255).toInt(), (c[2].coerceIn(0f, 1f) * 255).toInt())
+        }
+        Bitmap.createScaledBitmap(Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888), w * 4, h * 4, true)
     }
 
-    /** Canyon's own copy of the wallpaper, which its frosted and glass surfaces blur. */
     /**
      * Forgets the settings DataStore the previous test opened. Its `preferencesDataStore`
      * delegate keeps one instance per JVM, so without this a test reads the last test's
@@ -227,3 +239,6 @@ object FakeDevice {
         context.getSharedPreferences("wallpaper_copy", Context.MODE_PRIVATE).edit().putBoolean("valid", true).commit()
     }
 }
+
+/** Dusk (18:30), when the day gradient has the most colour to blur and refract. */
+private const val WALLPAPER_MINUTE = 18 * 60 + 30f
