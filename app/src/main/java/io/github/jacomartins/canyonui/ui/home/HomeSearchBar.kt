@@ -181,6 +181,9 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
         path.addRoundRect(rect, h / 2f, h / 2f, Path.Direction.CW)
     }
 
+    private var compactTint = 0
+    private var compactFilter: PorterDuffColorFilter? = null
+
     override fun onDraw(canvas: Canvas) {
         val r = height / 2f
         if (!plain) WallpaperBackdrop.draw(canvas, this, path, r, lift = true)
@@ -197,7 +200,12 @@ class HomeSearchBar(context: Context, private val plain: Boolean = false) : View
             val size = (16 * d).roundToInt()
             val left = (18 * d).roundToInt()
             val top = (height - size) / 2
-            icon.colorFilter = PorterDuffColorFilter(text.color, PorterDuff.Mode.SRC_IN)
+            // The text's colour, made once per colour (not on every frame).
+            if (compactTint != text.color) {
+                compactTint = text.color
+                compactFilter = PorterDuffColorFilter(text.color, PorterDuff.Mode.SRC_IN)
+            }
+            icon.colorFilter = compactFilter
             icon.setBounds(left, top, left + size, top + size)
             icon.draw(canvas)
             canvas.drawText(label, (left + size + (6 * d).roundToInt()).toFloat(), baseline, text)

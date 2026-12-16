@@ -42,6 +42,17 @@ class HomeScreenLayout(context: Context, columns: Int, rows: Int, dockSlots: Int
     private val widgetMarginH = ((14.4f + io.github.jacomartins.canyonui.ui.widget.WidgetFrame.INSET_DP) * d).toInt()
     private val indicatorHeight get() = if (searchBarMode) barArea else dotsHeight
 
+    /**
+     * The full-width bar's place (its left edge, height, and bottom's distance from home's
+     * bottom), also when the compact button stands there: the search field grows to it.
+     */
+    var fullBarLeft = 0
+        private set
+    var fullBarHeight = 0
+        private set
+    var fullBarBottom = 0
+        private set
+
     /** The search bar takes the page dots' place (a setting); the dots are then not shown. */
     var searchBarMode = false
         set(value) {
@@ -263,6 +274,10 @@ class HomeScreenLayout(context: Context, columns: Int, rows: Int, dockSlots: Int
         val barTop = indicatorTop + (dockTop - indicatorTop - sbH) / 2
         val barLeft = if (searchBar.compact) insetLeft + (w - insetLeft - insetRight - searchBar.measuredWidth) / 2 else insetLeft + barMarginH
         searchBar.layout(barLeft, barTop, barLeft + searchBar.measuredWidth, barTop + sbH)
+        // Where the full-width bar would be: the search field grows from the button to it.
+        fullBarLeft = insetLeft + barMarginH
+        fullBarHeight = barHeight
+        fullBarBottom = h - (indicatorTop + (dockTop - indicatorTop - barHeight) / 2 + barHeight)
         searchWidget?.let { v ->
             v.layout(insetLeft + widgetMarginH, indicatorTop, insetLeft + widgetMarginH + v.measuredWidth, indicatorTop + v.measuredHeight)
         }

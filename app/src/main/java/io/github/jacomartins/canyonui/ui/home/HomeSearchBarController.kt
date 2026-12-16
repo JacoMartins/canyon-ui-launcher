@@ -133,9 +133,14 @@ class HomeSearchBarController(
         val on = home.searchBarMode && home.searchWidget == null && bar.isLaidOut && bar.width > 0
         model.bar = if (!on) null else {
             val bottom = home.height - bar.bottom
-            val old = model.bar
-            if (old != null && old.bottom == bottom && old.side == bar.left && old.height == bar.height) old
-            else DrawerModel.Bar(bottom, bar.left, bar.height)
+            // The compact button: the field grows from it to where the full bar would be.
+            val next = if (bar.compact) {
+                DrawerModel.Bar(bottom, bar.left, bar.height, home.fullBarBottom, home.fullBarLeft, home.fullBarHeight)
+            } else {
+                DrawerModel.Bar(bottom, bar.left, bar.height)
+            }
+            // The same value keeps the field from recomposing for nothing.
+            if (next == model.bar) model.bar else next
         }
     }
 

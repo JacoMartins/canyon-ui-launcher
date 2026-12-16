@@ -172,6 +172,14 @@ private val PillRest = 12.dp
 /** How far open the Apps screen is when the field leaves home's bar for its own place. */
 private const val TRAVEL_DOWN_FROM = 0.55f
 
+// The field's growth from home's compact Search button to the full bar, over this part of the
+// screen's opening.
+private const val GROW_FROM = 0.1f
+private const val GROW_TO = 0.6f
+
+/** How grown the field is before its mic and music buttons start to fade in. */
+private const val ICONS_FROM = 0.8f
+
 /** How long Go waits for the results of the text just typed. */
 private const val GO_WAIT_MS = 1000L
 
@@ -417,7 +425,18 @@ private fun SearchPill(
     }
 
     val blurOn = io.github.jacomartins.canyonui.ui.design.WallpaperBackdrop.active.collectAsState().value != null
-    val homeBar = model.bar
+    // Home's compact Search button: the field grows from it to the full bar as the screen
+    // opens (its magnifier and text are the button's; the mic and music fade in once wide).
+    val grow = model.bar?.takeIf { it.grows }?.let {
+        val k = ((model.progress - GROW_FROM) / (GROW_TO - GROW_FROM)).coerceIn(0f, 1f)
+        k * k * (3f - 2f * k)
+    } ?: 1f
+    val homeBar = model.bar?.let { b ->
+        if (!b.grows) b else {
+            fun mix(a: Int, z: Int) = (a + (z - a) * grow).roundToInt()
+            DrawerModel.Bar(mix(b.bottom, b.fullBottom), mix(b.side, b.fullSide), mix(b.height, b.fullHeight))
+        }
+    }
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
     val navInsets = WindowInsets.navigationBars
@@ -443,7 +462,7 @@ private fun SearchPill(
             .graphicsLayer {
                 // Opening from home with its search bar: over home's bar while the screen slides
                 // (against the slide), then up with the keyboard, or down to its place here.
-                val bar = model.bar
+                val bar = homeBar
                 translationY = if (bar == null || !model.barTravel) 0f else {
                     val ime = imeInsets.getBottom(this).toFloat()
                     val nav = navInsets.getBottom(this).toFloat()
@@ -521,7 +540,11 @@ private fun SearchPill(
                 model.query.isNotEmpty() -> IconButton(onClick = { model.query = "" }, modifier = Modifier.padding(end = 8.dp)) {
                     Icon(painterResource(R.drawable.ph_close), contentDescription = stringResource(R.string.clear_search), tint = pillContent, modifier = Modifier.size(20.dp))
                 }
-                voiceSearch != null || model.music -> Row(Modifier.padding(end = 4.dp)) {
+                // While the field is still narrow (growing from the button) the buttons wait,
+                // then fade in, so the text is never squeezed.
+                (voiceSearch != null || model.music) && grow > ICONS_FROM -> Row(
+                    Modifier.padding(end = 4.dp).graphicsLayer { alpha = ((grow - ICONS_FROM) / (1f - ICONS_FROM)).coerceIn(0f, 1f) },
+                ) {
                     val iconTint = Color(io.github.jacomartins.canyonui.ui.design.searchBarMic(pillContent.toArgb(), darkTheme))
                     if (model.music) {
                         IconButton(onClick = musicSearch) {

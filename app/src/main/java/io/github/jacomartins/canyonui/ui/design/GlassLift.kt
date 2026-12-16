@@ -1,5 +1,6 @@
 package io.github.jacomartins.canyonui.ui.design
 
+import androidx.core.graphics.withTranslation
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -32,9 +33,6 @@ object GlassLift {
             paint.maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
         }
         paint.color = (SHADOW_ALPHA * 255).toInt() shl 24
-        val save = canvas.save()
-        canvas.translate(0f, SHADOW_DROP_DP * density)
-        canvas.drawPath(clip, paint)
-        canvas.restoreToCount(save)
+        canvas.withTranslation(0f, SHADOW_DROP_DP * density) { drawPath(clip, paint) }
     }
 }
