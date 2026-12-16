@@ -3,7 +3,13 @@ package io.github.jacomartins.canyonui.ui.design
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
@@ -76,3 +82,49 @@ fun searchBarText(): TextStyle = MaterialTheme.typography.titleMedium.copy(
     letterSpacing = TextUnit.Unspecified,
     lineHeightStyle = null,
 )
+
+/**
+ * Home's search bar's own background on a Compose surface: the search screen's field while it
+ * stands for home's bar is drawn by the same code as the bar (the wallpaper lens with its lift,
+ * the fill, the frost in light mode, the depth ring), so nothing changes look as the screen
+ * opens. [fill] is the bar's colour; [dark] the dark theme (no frost, the dark ring); [travel]
+ * the field's current vertical offset (its graphicsLayer travel), as it moves every frame and
+ * the lens must follow it on screen. Put it after the layer, with the layout position measured
+ * before it ([basePosition]).
+ */
+fun Modifier.homeBarSurface(
+    fill: Color,
+    dark: Boolean,
+    basePosition: () -> androidx.compose.ui.geometry.Offset,
+    travel: androidx.compose.ui.unit.Density.() -> Float,
+): Modifier = composed {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val ring = androidx.compose.runtime.remember(density) { DepthRingPainter(density) }
+    val path = androidx.compose.runtime.remember { android.graphics.Path() }
+    val rect = androidx.compose.runtime.remember { android.graphics.RectF() }
+    val loc = androidx.compose.runtime.remember { IntArray(2) }
+    val fillPaint = androidx.compose.runtime.remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    val hazePaint = androidx.compose.runtime.remember {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Frost.HAZE }
+    }
+    drawBehind {
+        WallpaperBackdrop.frame.intValue // An animated wallpaper's live frame redraws this.
+        val nc = drawContext.canvas.nativeCanvas
+        val r = size.height / 2f
+        rect.set(0f, 0f, size.width, size.height)
+        path.reset()
+        path.addRoundRect(rect, r, r, android.graphics.Path.Direction.CW)
+        // Where the field is on screen now: the screen's (the Apps screen moves as it opens),
+        // its place in it, and its travel.
+        view.getLocationOnScreen(loc)
+        val base = basePosition()
+        val x = (loc[0] + base.x).roundToInt()
+        val y = (loc[1] + base.y + travel()).roundToInt()
+        WallpaperBackdrop.drawAt(nc, view, path, r, x, y, 1f, lift = true)
+        fillPaint.color = fill.toArgb()
+        nc.drawRoundRect(rect, r, r, fillPaint)
+        if (!dark) nc.drawRoundRect(rect, r, r, hazePaint)
+        ring.draw(nc, rect, r, dark)
+    }
+}

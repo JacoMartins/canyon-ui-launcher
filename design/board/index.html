@@ -18,7 +18,8 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800;lett
 .meta b{color:var(--ink);font-weight:600}
 nav{max-width:1240px;margin:auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;background:var(--bg);z-index:2}
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-.seg button{font:inherit;font-size:15px;font-weight:500;border:0;background:none;color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer}
+.seg button{font:inherit;font-size:15px;font-weight:500;border:0;background:none;color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:none}
+#screens{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 main{max-width:1240px;margin:auto;padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px}
@@ -27,8 +28,9 @@ main{max-width:1240px;margin:auto;padding:8px 16px 32px;display:grid;grid-templa
 figure{margin:0;width:min(380px,100%)}
 figcaption{color:var(--dim);font-size:14px;margin-top:10px;text-align:center}
 .phone{position:relative;border-radius:44px;padding:10px;background:#0b0b0b;box-shadow:0 0 0 1px #333,0 24px 60px -20px rgba(0,0,0,.45)}
-.phone .scr{position:relative;border-radius:34px;overflow:hidden;aspect-ratio:1233/2673;background:#222}
-.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.phone .scr{position:relative;border-radius:34px;overflow:hidden;background:#222}
+.phone img{width:100%;height:auto;display:block}
+.phone img.before{position:absolute;inset:0}
 .phone .before{clip-path:inset(0 calc(100% - var(--cut,50%)) 0 0)}
 .phone .bar{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:var(--blue);box-shadow:0 0 0 1px rgba(255,255,255,.6)}
 .phone .tag{position:absolute;bottom:12px;font:600 12px Inter,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px}
@@ -52,7 +54,7 @@ li.now{color:var(--blue)}
 <nav>
   <div class="seg" id="screens" role="group" aria-label="Screen"></div>
   <div class="seg" id="modes" role="group" aria-label="Mode">
-    <button data-m="both">Light + dark</button><button data-m="light">Light</button><button data-m="dark">Dark</button>
+    <button data-m="both">All</button><button data-m="light">Light</button><button data-m="dark">Dark</button>
   </div>
   <div class="seg" id="views" role="group" aria-label="View">
     <button data-v="now">Current</button><button data-v="cmp">Before / after</button>
@@ -74,7 +76,8 @@ let st = {screen: null, mode: 'both', view: 'now', cut: 50};
 try { Object.assign(st, JSON.parse(localStorage.getItem('canyon-board') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('canyon-board', JSON.stringify(st)); } catch (e) {} };
 const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
-const label = s => s.charAt(0).toUpperCase() + s.slice(1).replace(/[-_]/g, ' ');
+const NAMES = {settingsfull: 'Settings (full)', ptbr: 'Português (dark)', home: 'Home', drawer: 'Apps', yours: 'Your home', yourspage2: 'Your home · page 2'};
+const label = s => NAMES[s] || s.charAt(0).toUpperCase() + s.slice(1).replace(/[-_]/g, ' ');
 let man;
 
 function phone(name, mode, shot) {
@@ -97,7 +100,7 @@ function draw() {
   for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-pressed', b.dataset.m === st.mode);
   for (const b of document.querySelectorAll('#views button')) b.setAttribute('aria-pressed', b.dataset.v === st.view);
   const shots = man.shots[st.screen];
-  const modes = st.mode === 'both' ? ['light', 'dark'] : [st.mode];
+  const modes = st.mode === 'both' ? ['light', 'dark', 'ptbr'] : [st.mode];
   $('#stage').innerHTML = modes.filter(m => shots[m]).map(m => phone(st.screen, m, shots[m])).join('');
   $('#meta').innerHTML = `Round <b>${man.round}</b> · ${ago(man.at)} · rendered in ${man.secs}s · <b>${esc(man.rev)}</b>`;
   $('#log').innerHTML = man.log.map((r, i) => `<li class="${i ? '' : 'now'}">${esc(r.note)}<small>Round ${r.round} · ${ago(r.at)} · ${esc(r.rev)}</small></li>`).join('');

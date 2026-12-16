@@ -175,7 +175,9 @@ private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Mod
     val label = stringResource(R.string.widgets_search)
     // Home's search bar's look (its fill a little see-through, its haze, the bold search icon and
     // its text), with the icon in the text's colour rather than its gradient.
-    val fill = io.github.jacomartins.canyonui.ui.design.searchBarFill(ownField = true)
+    // At home's bar's opacity (the setting), not the nearly solid own-field one: it sits above
+    // the list, not over rows scrolling under it, and read as opaque on the glass sheet.
+    val fill = io.github.jacomartins.canyonui.ui.design.searchBarFill()
     val text = io.github.jacomartins.canyonui.ui.design.searchBarText()
     val content = io.github.jacomartins.canyonui.ui.design.searchBarContent()
     val solid = io.github.jacomartins.canyonui.ui.design.isDarkSurface()

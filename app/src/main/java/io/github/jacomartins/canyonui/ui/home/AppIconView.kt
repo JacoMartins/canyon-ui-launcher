@@ -19,7 +19,7 @@ import io.github.jacomartins.canyonui.util.Motion
  * views, no per-frame allocation). The label is ellipsized once per size or text change.
  */
 @SuppressLint("ViewConstructor")
-class AppIconView(context: Context, private var style: LabelStyle) : View(context) {
+class AppIconView(context: Context, private var style: LabelStyle) : View(context), io.github.jacomartins.canyonui.ui.design.AppFont.Follower {
 
     /** Colours for labels drawn over the wallpaper. */
     class LabelStyle(
@@ -53,6 +53,7 @@ class AppIconView(context: Context, private var style: LabelStyle) : View(contex
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LABEL_SP, dm)
         textAlign = Paint.Align.CENTER
+        typeface = io.github.jacomartins.canyonui.ui.design.AppFont.typeface(context, 400)
     }
     private val pressInterpolator = DecelerateInterpolator()
     private val badgePainter = BadgePainter()
@@ -64,6 +65,7 @@ class AppIconView(context: Context, private var style: LabelStyle) : View(contex
         set(value) { if (field != value) { field = value; invalidate() } }
 
     init {
+        io.github.jacomartins.canyonui.ui.design.AppFont.follow(this)
         isClickable = true
         isLongClickable = true
         isFocusable = true
@@ -97,6 +99,13 @@ class AppIconView(context: Context, private var style: LabelStyle) : View(contex
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         updateShownLabel()
+    }
+
+    /** "Canyon UI typeface" changed: the label is measured and drawn again with the new face. */
+    override fun onAppFontChanged() {
+        textPaint.typeface = io.github.jacomartins.canyonui.ui.design.AppFont.typeface(context, 400)
+        updateShownLabel()
+        invalidate()
     }
 
     private fun updateShownLabel() {

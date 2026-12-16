@@ -227,6 +227,16 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
                     subtitle = stringResource(R.string.home_search_bar_summary),
                 )
             }
+            if (s.searchBar) row {
+                ListContentRow {
+                    Text(stringResource(R.string.search_style), style = MaterialTheme.typography.bodyLarge)
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChoiceButton(stringResource(R.string.search_style_button), s.searchButton, { scope.launch { store.setSearchButton(true) } }, Modifier.weight(1f))
+                        ChoiceButton(stringResource(R.string.search_style_bar), !s.searchButton, { scope.launch { store.setSearchButton(false) } }, Modifier.weight(1f))
+                    }
+                }
+            }
             row {
                 ListContentRow {
                     // Saved when the finger lifts; the bar follows live meanwhile.
@@ -289,7 +299,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
             }
             row {
                 ListRow(
-                    stringResource(R.string.icon_pack), R.drawable.ph_palette, Tiles.Pink,
+                    stringResource(R.string.icon_pack), R.drawable.ph_package, Tiles.Pink,
                     value = s.iconPack?.let { pkg ->
                         runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString() }
                             .getOrDefault(pkg)
@@ -312,7 +322,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
             if (Build.VERSION.SDK_INT >= 33) {
                 row {
                     ListSwitchRow(
-                        stringResource(R.string.themed_icons), R.drawable.ph_palette, Tiles.Purple,
+                        stringResource(R.string.themed_icons), R.drawable.ph_paint_brush, Tiles.Purple,
                         checked = s.iconStyle.themed,
                         onChange = { scope.launch { store.setThemedIcons(it) } },
                         subtitle = stringResource(R.string.themed_icons_summary),
@@ -347,6 +357,14 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
         }
 
         ListGroup(title = str(R.string.settings_look)) {
+            row {
+                ListSwitchRow(
+                    stringResource(R.string.app_font), R.drawable.ph_text_aa, Tiles.Blue,
+                    checked = s.appFont,
+                    onChange = { scope.launch { store.setAppFont(it) } },
+                    subtitle = stringResource(R.string.app_font_summary),
+                )
+            }
             row {
                 ListSwitchRow(
                     stringResource(R.string.phone_palette), R.drawable.ph_palette, Tiles.Purple,
@@ -472,6 +490,7 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
     }
     if (showLicenses) {
         val text = remember { context.assets.open("licenses/phosphor-icons.txt").bufferedReader().use { it.readText() } }
+        val interLicense = remember { context.assets.open("licenses/inter.txt").bufferedReader().use { it.readText() } }
         io.github.jacomartins.canyonui.ui.design.SheetDialog(
             onDismissRequest = { showLicenses = false },
             confirmButton = { PrimaryButton(stringResource(R.string.done), { showLicenses = false }) },
@@ -480,6 +499,8 @@ private fun SettingsScreen(s: LauncherSettings, store: SettingsStore, hiddenMode
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Phosphor Icons", style = MaterialTheme.typography.titleSmall)
                     Text(text, style = MaterialTheme.typography.bodySmall)
+                    Text("Inter", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.md))
+                    Text(interLicense, style = MaterialTheme.typography.bodySmall)
                 }
             },
         )
@@ -670,7 +691,12 @@ private fun RenderModePhoto() {
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        // Wraps when both labels don't fit on one line (pt-BR, large font sizes) instead of
+        // cutting the second one off.
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
             if (hasCopy) SecondaryButton(label, onPick, icon = R.drawable.ph_wallpaper) else PrimaryButton(label, onPick, icon = R.drawable.ph_wallpaper)
             SecondaryButton(stringResource(R.string.render_capture), capture)
         }
@@ -691,7 +717,7 @@ private fun FolderColorRow(color: Int, store: SettingsStore, home: HomeRepositor
     var open by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     ListRow(
-        stringResource(R.string.folder_color), R.drawable.ph_palette, Tiles.Amber,
+        stringResource(R.string.folder_color), R.drawable.ph_folder_simple, Tiles.Amber,
         subtitle = stringResource(if (color == 0) R.string.folder_color_default else R.string.folder_color_custom),
         onClick = { open = true },
     ) {
@@ -808,13 +834,23 @@ private fun ShapeChoice(shape: IconShape, selected: Boolean, modifier: Modifier,
                 drawPath(probe.iconMask.asComposePath(), fill)
             }
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) colors.primary else colors.onSurfaceVariant, maxLines = 1)
+        // Five shapes share the row: a long name ("Arredondado") shrinks a step to fit its column
+        // instead of being cut off.
+        val style = MaterialTheme.typography.labelMedium
+        androidx.compose.foundation.text.BasicText(
+            label,
+            style = style.copy(color = if (selected) colors.primary else colors.onSurfaceVariant),
+            maxLines = 1,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                minFontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp), maxFontSize = style.fontSize, stepSize = androidx.compose.ui.unit.TextUnit(0.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+            ),
+        )
     }
 }
 
 /**
- * About: the launcher's logo, its name and its version, and the licenses of what it is built
- * with. Back returns to the settings.
+ * About: a back button and the page title, the launcher's logo, name and version, then what it
+ * promises (no internet, analytics or ads) and the licenses of what it is built with.
  */
 @Composable
 private fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
@@ -834,26 +870,41 @@ private fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        Text(
-            stringResource(R.string.about),
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(start = Spacing.mdLg, top = Spacing.lg, bottom = Spacing.md),
-        )
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) {
-            androidx.compose.foundation.Image(logo, contentDescription = stringResource(R.string.app_name), modifier = Modifier.size(112.dp))
+        // A sub-page: the caret back, then the title, lined up like the Settings title.
+        Row(
+            Modifier.padding(start = Spacing.xs, top = Spacing.md, bottom = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.IconButton(onClick = onBack) {
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ph_caret_left), contentDescription = stringResource(R.string.back), modifier = Modifier.size(24.dp))
+            }
+            Text(stringResource(R.string.about_title), style = MaterialTheme.typography.headlineMedium)
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            androidx.compose.foundation.Image(logo, contentDescription = null, modifier = Modifier.size(128.dp))
             Text(
                 stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(top = Spacing.md),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(top = Spacing.mdLg),
             )
             Text(
                 stringResource(R.string.about_version, io.github.jacomartins.canyonui.BuildConfigInfo.versionName(context)),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Spacing.xs),
             )
         }
         ListGroup {
-            row { ListRow(stringResource(R.string.licenses), R.drawable.ph_info, Tiles.Grey, onClick = onLicenses) }
+            row {
+                ListRow(
+                    stringResource(R.string.about_private), R.drawable.ph_shield_check, Tiles.Green,
+                    subtitle = stringResource(R.string.about_private_summary),
+                )
+            }
+            row { ListRow(stringResource(R.string.licenses), R.drawable.ph_code, Tiles.Grey, onClick = onLicenses) }
         }
         // Profiling build only: the usage statistics' timings (see data/UsageTiming).
         if (io.github.jacomartins.canyonui.data.UsageTiming.enabled) {

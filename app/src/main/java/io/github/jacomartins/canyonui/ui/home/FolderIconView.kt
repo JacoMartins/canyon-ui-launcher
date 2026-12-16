@@ -30,7 +30,7 @@ import io.github.jacomartins.canyonui.util.Motion
  * App icons are drawn as they are (no border or shadow); only the folder backdrop is a surface.
  */
 @SuppressLint("ViewConstructor")
-class FolderIconView(context: Context, private var style: AppIconView.LabelStyle) : View(context) {
+class FolderIconView(context: Context, private var style: AppIconView.LabelStyle) : View(context), io.github.jacomartins.canyonui.ui.design.AppFont.Follower {
 
     interface Listener {
         fun onOpenFolder(view: FolderIconView, folder: FolderEntry)
@@ -96,6 +96,7 @@ class FolderIconView(context: Context, private var style: AppIconView.LabelStyle
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, AppIconView.LABEL_SP, dm)
         textAlign = Paint.Align.CENTER
+        typeface = io.github.jacomartins.canyonui.ui.design.AppFont.typeface(context, 400)
     }
     private var shownLabel = ""
     private var downX = 0f
@@ -105,6 +106,7 @@ class FolderIconView(context: Context, private var style: AppIconView.LabelStyle
     private val isLarge get() = folder?.isLarge == true
 
     init {
+        io.github.jacomartins.canyonui.ui.design.AppFont.follow(this)
         isClickable = true
         isLongClickable = true
         isFocusable = true
@@ -135,6 +137,13 @@ class FolderIconView(context: Context, private var style: AppIconView.LabelStyle
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = updateLabel()
+
+    /** "Canyon UI typeface" changed: the label is measured and drawn again with the new face. */
+    override fun onAppFontChanged() {
+        textPaint.typeface = io.github.jacomartins.canyonui.ui.design.AppFont.typeface(context, 400)
+        updateLabel()
+        invalidate()
+    }
 
     private fun updateLabel() {
         val avail = (width - 4 * dm.density).coerceAtLeast(0f)
@@ -181,7 +190,7 @@ class FolderIconView(context: Context, private var style: AppIconView.LabelStyle
         // The glass lens follows the outline's real corners (a circle bends all round).
         val glassRadius = tileRadius()
         // A drag image leaves the wallpaper out: the dragged copy draws it live as it moves.
-        val behind = if (snapshotting) WallpaperBackdrop.active.value != null else WallpaperBackdrop.draw(canvas, this, outlinePath, glassRadius)
+        val behind = if (snapshotting) WallpaperBackdrop.active.value != null else WallpaperBackdrop.draw(canvas, this, outlinePath, glassRadius, lift = true)
         if (behind && !custom) {
             // Folders keep less of their tint than other surfaces: clearer glass, less frost.
             bgPaint.alpha = (bgPaint.alpha * WallpaperBackdrop.fillShareFor(bgPaint.color) * FOLDER_TINT).toInt()

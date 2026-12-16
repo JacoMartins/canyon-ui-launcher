@@ -3,3 +3,4 @@ board/shots/
 board/prev/
 board/manifest.json
 board/.artifact
+.render-start

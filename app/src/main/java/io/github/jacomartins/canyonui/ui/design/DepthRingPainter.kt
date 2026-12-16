@@ -16,7 +16,7 @@ import kotlin.math.pow
  * when the size or mode changes.
  */
 class DepthRingPainter(density: Float) {
-    private val width = density
+    private val width = density * OneDepthBorder.Width.value
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = width

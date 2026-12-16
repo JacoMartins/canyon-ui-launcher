@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.jacomartins.canyonui"
         minSdk = 29
         targetSdk = 37
-        versionCode = 192
-        versionName = "2.0.2"
+        versionCode = 193
+        versionName = "2.0.3"
     }
 
     signingConfigs {
@@ -64,12 +64,15 @@ android {
         unitTests.all {
             // The design screenshots run only when asked for (design/render.sh passes -Pdesign):
             // they start Robolectric and render whole screens, far slower than the other tests.
-            if (!project.hasProperty("design")) it.exclude("**/design/DesignShots*")
+            if (!project.hasProperty("design")) it.exclude("**/design/*Shots*")
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             it.systemProperty("roborazzi.test.record", "true")
             it.systemProperty("design.out", rootProject.file("design/shots").absolutePath)
             it.maxHeapSize = "3g"
+            // design.dump, design.backup (an unzipped Canyon backup), design.iconpack (OneDepth's res folder).
+            for (k in listOf("design.dump", "design.backup", "design.iconpack")) System.getProperty(k)?.let { v -> it.systemProperty(k, v) }
+            it.testLogging.showStandardStreams = System.getProperty("design.dump") != null
         }
     }
 

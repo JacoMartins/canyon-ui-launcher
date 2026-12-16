@@ -266,7 +266,7 @@ class WidgetStackView(context: Context) : FrameLayout(context) {
         // see-through widget keeps the effect as the slideshow turns.
         val frameRadius = WidgetFrame.framePath(this, framePath)
         if (frameRadius >= 0f && io.github.jacomartins.canyonui.ui.design.WallpaperBackdrop.widgetEffects) {
-            io.github.jacomartins.canyonui.ui.design.WallpaperBackdrop.draw(canvas, this, framePath, frameRadius)
+            io.github.jacomartins.canyonui.ui.design.WallpaperBackdrop.draw(canvas, this, framePath, frameRadius, lift = true)
         }
         super.dispatchDraw(canvas)
         if (pages.size < 2 || dotsAlpha <= 0f) return

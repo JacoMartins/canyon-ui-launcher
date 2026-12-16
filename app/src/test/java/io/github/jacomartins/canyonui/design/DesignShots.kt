@@ -3,7 +3,6 @@ package io.github.jacomartins.canyonui.design
 import android.app.Activity
 import android.os.Looper
 import com.github.takahirom.roborazzi.captureRoboImage
-import io.github.jacomartins.canyonui.HomeActivity
 import io.github.jacomartins.canyonui.SettingsActivity
 import io.github.jacomartins.canyonui.WallpaperActivity
 import org.junit.Test
@@ -25,13 +24,13 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = PHONE)
 class DesignShots {
+    @org.junit.After fun forgetSettings() = FakeDevice.freshSettings()
+
 
     @Test fun settings_light() = shot<SettingsActivity>("settings", night = false)
     @Test fun settings_dark() = shot<SettingsActivity>("settings", night = true)
     @Test fun wallpaper_light() = shot<WallpaperActivity>("wallpaper", night = false)
     @Test fun wallpaper_dark() = shot<WallpaperActivity>("wallpaper", night = true)
-    @Test fun home_light() = shot<HomeActivity>("home", night = false)
-    @Test fun home_dark() = shot<HomeActivity>("home", night = true)
 
     private inline fun <reified A : Activity> shot(name: String, night: Boolean) {
         RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")

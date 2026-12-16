@@ -52,6 +52,8 @@ interface OverlayActions {
 class OverlayState {
     var menu by mutableStateOf<ItemMenu?>(null)
     var folder by mutableStateOf<FolderEntry?>(null)
+    /** The folder colour chosen in settings (ARGB), for folders without their own; 0 = the theme's. */
+    var folderColorDefault by mutableIntStateOf(0)
     /**
      * The home screen as it was when [folder] opened (wallpaper copy under the launcher's own
      * window, at a reduced size), for the panel's frosted or glass effect; null when there is

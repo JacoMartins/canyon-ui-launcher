@@ -664,8 +664,10 @@ object WallpaperBackdrop {
     /**
      * Draws the blur behind [view] inside [clip] (view coordinates), lined up with the wallpaper
      * however the view is scrolled or scaled. Returns false when there is nothing to draw.
+     * [lift]: a glass pane (folder, search bar, widget card) that sits over the wallpaper, with
+     * [GlassLift]'s shadow and rim glint; not the edit-mode backdrop or a drag copy.
      */
-    fun draw(canvas: Canvas, view: View, clip: Path, radius: Float = -1f): Boolean {
+    fun draw(canvas: Canvas, view: View, clip: Path, radius: Float = -1f, lift: Boolean = false): Boolean {
         val b = _active.value ?: return false
         view.getLocationOnScreen(loc)
         var scale = 1f
@@ -683,9 +685,25 @@ object WallpaperBackdrop {
             scale = from[2] + (scale - from[2]) * settle
         }
         drawnAt.getOrPut(view) { FloatArray(3) }.let { it[0] = loc[0].toFloat(); it[1] = loc[1].toFloat(); it[2] = scale }
+        return drawAt(canvas, view, clip, radius, loc[0], loc[1], scale, lift)
+    }
+
+    /**
+     * [draw] for a surface whose place on screen is known ([x], [y]: its top left, at [scale])
+     * rather than taken from a View: the search screen's field (Compose), drawn exactly like
+     * home's bar. [view] only keys the shader and gives the density.
+     */
+    private val atLoc = IntArray(2)
+
+    fun drawAt(canvas: Canvas, view: View, clip: Path, radius: Float, x: Int, y: Int, scale: Float, lift: Boolean = false): Boolean {
+        val b = _active.value ?: return false
+        val loc = atLoc.also { it[0] = x; it[1] = y }
         // Glass on Android 13+: the lens shader ([radius] is the outline's corner radius).
+        val lifted = lift && b.mode == RenderMode.GLASS
+        if (lifted) GlassLift.shadow(canvas, clip, view.resources.displayMetrics.density)
+        val glint = if (lifted) GlassLift.GLINT else 0f
         if (b.mode == RenderMode.GLASS && Build.VERSION.SDK_INT >= 33 &&
-            GlassShader.draw(canvas, view, clip, radius, b.bitmap, b.screenW, b.screenH, loc, scale)
+            GlassShader.draw(canvas, view, clip, radius, b.bitmap, b.screenW, b.screenH, loc, scale, glint)
         ) {
             return true
         }

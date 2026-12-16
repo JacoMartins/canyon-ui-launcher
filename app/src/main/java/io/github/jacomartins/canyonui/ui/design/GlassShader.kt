@@ -39,6 +39,8 @@ internal object GlassShader {
         uniform float radius;
         uniform float bend;
         uniform float band;
+        uniform float glint;
+        uniform float px;
 
         float sdBox(float2 p, float2 b, float r) {
             float2 q = abs(p) - b + float2(r);
@@ -66,6 +68,19 @@ internal object GlassShader {
                 image.eval(xy - shift * 1.06).r,
                 image.eval(xy - shift).g,
                 image.eval(xy - shift * 0.94).b);
+            // The rim's light (GlassLift), as iOS's liquid glass: a hairline just inside the
+            // edge, faint along the top and brighter along the bottom (light gathers there in
+            // thick glass), wrapping round each corner's curve and fading up the sides, which
+            // stay dark. Inside, a soft brighter band above the bottom edge. Screen-blended, so
+            // it lightens without washing the colour out.
+            float rim = pow(clamp(1.0 + d / (1.125 * px), 0.0, 1.0), 1.5) * clamp(0.5 - d, 0.0, 1.0);
+            float up = clamp(-n.y, 0.0, 1.0);
+            float down = clamp(n.y, 0.0, 1.0);
+            // Linear in the normal, so the light eases round each corner instead of ending
+            // sharply where the straight bottom edge meets the curve (asked for).
+            float facing = 0.5 * up + 0.7 * down;
+            float light = rim * facing * glint + lens * glint * 0.22 * down;
+            c = c + (half3(1.0) - c) * half(clamp(light, 0.0, 1.0));
             return half4(c, 1.0);
         }
     """
@@ -94,6 +109,7 @@ internal object GlassShader {
         screenH: Int,
         loc: IntArray,
         scale: Float,
+        glint: Float = 0f,
     ): Boolean {
         // Runtime shaders draw only on the GPU; snapshots (drag images) are drawn in software.
         if (broken || !canvas.isHardwareAccelerated) return false
@@ -129,6 +145,8 @@ internal object GlassShader {
         s.setFloatUniform("radius", if (radius >= 0f) radius else minOf(bounds.width(), bounds.height()) * 0.25f)
         s.setFloatUniform("bend", LiquidGlass.BEND_DP * d)
         s.setFloatUniform("band", minOf(bounds.width(), bounds.height()) * LiquidGlass.BAND_SHARE)
+        s.setFloatUniform("glint", glint)
+        s.setFloatUniform("px", d)
         h.paint.shader = s
         canvas.drawPath(clip, h.paint)
         return true

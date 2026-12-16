@@ -77,8 +77,12 @@ data class LauncherSettings(
     val widgetBorder: Boolean = true,
     /** Interface colours from the phone's palette instead of Canyon UI's own. */
     val phonePalette: Boolean = false,
+    /** Canyon UI's own typeface (Inter); off: the phone's font. */
+    val appFont: Boolean = true,
     /** A search bar above the dock in place of the page dots. */
     val searchBar: Boolean = false,
+    /** The search on home as a small centred button (magnifier and "Search"), not a full bar. */
+    val searchButton: Boolean = true,
     /** The widget shown in the search bar's place (an app widget id), or -1 for Canyon's own bar. */
     val searchWidgetId: Int = -1,
     /** Notification badges on icons: "off", "dots" or "numbers". */
@@ -163,7 +167,9 @@ class SettingsStore(private val context: Context) {
         val WIDGET_BORDER = booleanPreferencesKey("widget_border")
         val FULL_CELL_WIDGET_SIZES = booleanPreferencesKey("full_cell_widget_sizes")
         val PHONE_PALETTE = booleanPreferencesKey("phone_palette")
+        val APP_FONT = booleanPreferencesKey("app_font")
         val SEARCH_BAR = booleanPreferencesKey("home_search_bar")
+        val SEARCH_BUTTON = booleanPreferencesKey("home_search_button")
         val SEARCH_WIDGET = intPreferencesKey("home_search_widget")
         val RENDER_MODE = stringPreferencesKey("render_mode")
         val DRAG_EFFECTS = booleanPreferencesKey("drag_effects")
@@ -223,7 +229,9 @@ class SettingsStore(private val context: Context) {
             fullCellWidgetSizes = p[Keys.FULL_CELL_WIDGET_SIZES] ?: true,
             bigSamsungWidgets = p[Keys.BIG_SAMSUNG_WIDGETS] ?: true,
             phonePalette = p[Keys.PHONE_PALETTE] ?: false,
+            appFont = p[Keys.APP_FONT] ?: true,
             searchBar = p[Keys.SEARCH_BAR] ?: false,
+            searchButton = p[Keys.SEARCH_BUTTON] ?: true,
             searchWidgetId = p[Keys.SEARCH_WIDGET] ?: -1,
             lockTaps = p[Keys.LOCK_TAPS] ?: 0,
             badges = p[Keys.BADGES] ?: "numbers",
@@ -371,6 +379,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setSearchBar(on: Boolean) {
         context.dataStore.edit { it[Keys.SEARCH_BAR] = on }
+    }
+
+    suspend fun setSearchButton(on: Boolean) {
+        context.dataStore.edit { it[Keys.SEARCH_BUTTON] = on }
+    }
+
+    suspend fun setAppFont(on: Boolean) {
+        context.dataStore.edit { it[Keys.APP_FONT] = on }
     }
 
     suspend fun setPhonePalette(on: Boolean) {

@@ -533,6 +533,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
                     }
                     phonePalette = s.phonePalette
                     if (boundOnce) home.searchBarMode = s.searchBar else searchBarSetting = s.searchBar
+                    home.searchBar.compact = s.searchButton
                     if (searchWidgetId != s.searchWidgetId) {
                         searchWidgetId = s.searchWidgetId
                         applySearchWidget()
@@ -540,6 +541,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
                     if (iconShape != s.iconStyle.shape || folderColor != s.folderColor) {
                         iconShape = s.iconStyle.shape
                         folderColor = s.folderColor
+                        ui.folderColorDefault = s.folderColor
                         views.values.forEach { (it as? FolderIconView)?.let { f -> styleFolder(f); f.invalidate() } }
                     }
                     swipeUpTarget = s.swipeUpTarget

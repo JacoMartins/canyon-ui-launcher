@@ -11,8 +11,13 @@ board=design/board; mkdir -p "$board/shots" "$board/prev"
 # Keep the previous round for before/after.
 cp -f "$board"/shots/*.webp "$board/prev/" 2>/dev/null || true
 t0=$(date +%s)
-./gradlew -q --console=plain :app:testDebugUnitTest --rerun --tests "*DesignShots*${filter:+${filter}*}" \
-  -Pdesign -Pkotlin.incremental=true 2>&1 | grep -vE 'Picked up|^w: |^\s*$' || true
+touch design/.render-start
+./gradlew -q --console=plain :app:testDebugUnitTest --rerun ${DESIGN_BACKUP:+-Ddesign.backup=$DESIGN_BACKUP} ${DESIGN_ICONPACK:+-Ddesign.iconpack=$DESIGN_ICONPACK} --tests "*design.*Shots*${filter:+${filter}*}" \
+  -Pdesign -Pkotlin.incremental=true   2>&1 | grep -vE 'Picked up|^w: |^\s*$' || true
+# A build that renders nothing (a compile error) is not a round.
+if [ -z "$(find design/shots -name '*.png' -newer design/.render-start)" ]; then
+  echo "Nothing rendered: see the errors above." >&2; exit 1
+fi
 python3 - "$board" "$note" "$(( $(date +%s) - t0 ))" "$(git rev-parse --short HEAD)" "$(git status --porcelain app/src/main | wc -l)" <<'PY'
 import sys, json, os, glob, time
 from PIL import Image

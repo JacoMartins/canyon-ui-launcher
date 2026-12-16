@@ -93,7 +93,7 @@
     <string name="backup_failed">Não foi possível salvar o backup</string>
     <string name="backup_not_valid">Esse arquivo não é um backup do Canyon UI</string>
     <string name="badges">Indicadores de notificação</string>
-    <string name="badges_off">Desativados</string>
+    <string name="badges_off">Nenhum</string>
     <string name="badges_dots">Pontos</string>
     <string name="badges_numbers">Números</string>
     <string name="badges_need_access">Os indicadores precisam de acesso às notificações. O Canyon UI só conta as notificações de cada app; não as lê nem as guarda.</string>
@@ -103,8 +103,8 @@
     <string name="gesture_service_description">O Canyon UI usa isto só para bloquear o celular e abrir as notificações quando você faz esses gestos na tela inicial. Ele não lê o que está na tela. Alguns apps de banco não abrem enquanto um serviço como este está ativo; desative-o se o seu banco fizer isso.</string>
     <string name="gesture_lock">Tocar em espaço vazio para bloquear</string>
     <string name="gesture_lock_off">Desativado</string>
-    <string name="gesture_lock_double">Toque duplo</string>
-    <string name="gesture_lock_triple">Toque triplo</string>
+    <string name="gesture_lock_double">Duplo</string>
+    <string name="gesture_lock_triple">Triplo</string>
     <string name="gesture_notifications">Deslizar para baixo para notificações</string>
     <string name="gesture_needs_service">Estes gestos precisam do serviço de acessibilidade Gestos do Canyon UI. Ative-o nas configurações de acessibilidade do celular (apps instalados).</string>
     <string name="gesture_open_settings">Abrir configurações de acessibilidade</string>
@@ -135,6 +135,9 @@
     <string name="settings_look">Aparência</string>
     <string name="settings_badges_gestures">Indicadores e gestos</string>
     <string name="about">Sobre o Canyon UI</string>
+    <string name="about_title">Sobre</string>
+    <string name="about_private">Privado por natureza</string>
+    <string name="about_private_summary">Sem acesso à internet, sem análises e sem anúncios: o que você faz no telefone fica nele.</string>
     <string name="about_version">Versão %1$s</string>
     <string name="menu_pair_on">Mostrar como par</string>
     <string name="menu_pair_off">Mostrar como pasta</string>
@@ -222,8 +225,13 @@
     <string name="music_search_apps">Apps de pesquisa de música</string>
     <string name="home_search_bar">Barra de pesquisa no lugar dos pontos</string>
     <string name="home_search_bar_summary">Uma barra de pesquisa acima do dock no lugar dos pontos das páginas, com mais espaço na tela inicial. Toque e segure nela para colocar um widget de pesquisa no lugar (o do Google, por exemplo).</string>
+    <string name="search_style">Busca na tela inicial</string>
+    <string name="search_style_button">Botão</string>
+    <string name="search_style_bar">Barra</string>
     <string name="search_bar_choose_widget">Escolher widget de pesquisa</string>
     <string name="search_bar_use_own">Usar a barra de pesquisa do Canyon</string>
+    <string name="app_font">Fonte do Canyon UI</string>
+    <string name="app_font_summary">Inter, desenhada para telas. Desativada: a fonte do seu telefone.</string>
     <string name="phone_palette">Usar a paleta de cores do celular</string>
     <string name="phone_palette_summary">Desativado: as cores claras e escuras do próprio Canyon UI. Ativado: menus, botões e painéis usam a paleta de cores do celular (Paleta de cores nas configurações do celular).</string>
     <string name="render_mode">Transparência</string>

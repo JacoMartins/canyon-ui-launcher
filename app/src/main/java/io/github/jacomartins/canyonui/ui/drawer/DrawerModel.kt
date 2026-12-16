@@ -65,7 +65,21 @@ class DrawerModel(
      * (and is its size), and the keyboard pushes it up from there. Pixels: the bar's bottom
      * above the screen's bottom, its side margins, its height.
      */
-    class Bar(val bottom: Int, val side: Int, val height: Int)
+    /**
+     * Home's bar on screen: its bottom's distance from the screen's bottom, its side margin and
+     * height; and the full-width bar's ([full]*), which differ when home shows the compact
+     * Search button: the field then grows from the button to the full bar as the screen opens.
+     */
+    data class Bar(
+        val bottom: Int,
+        val side: Int,
+        val height: Int,
+        val fullBottom: Int = bottom,
+        val fullSide: Int = side,
+        val fullHeight: Int = height,
+    ) {
+        val grows get() = side != fullSide || height != fullHeight
+    }
 
     var bar by mutableStateOf<Bar?>(null)
 
