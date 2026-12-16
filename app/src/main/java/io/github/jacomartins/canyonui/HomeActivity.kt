@@ -541,6 +541,7 @@ class HomeActivity : ComponentActivity(), DrawerController.Listener, DrawerActio
                     if (iconShape != s.iconStyle.shape || folderColor != s.folderColor) {
                         iconShape = s.iconStyle.shape
                         folderColor = s.folderColor
+                        ui.folderColorDefault = s.folderColor
                         views.values.forEach { (it as? FolderIconView)?.let { f -> styleFolder(f); f.invalidate() } }
                     }
                     swipeUpTarget = s.swipeUpTarget

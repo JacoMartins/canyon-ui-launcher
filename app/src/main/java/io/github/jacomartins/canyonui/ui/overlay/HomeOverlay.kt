@@ -243,7 +243,12 @@ private fun EditTopBar(state: OverlayState, actions: OverlayActions) {
         // Category mode: file the loose apps on the pages after the home page. Styled like
         // the two page buttons beside it.
         if (state.categoryMode) {
-            SecondaryButton(stringResource(R.string.categorize_apps), { state.confirmCategorize = true }, icon = R.drawable.ph_stack)
+            // A step smaller than the other buttons' 16sp (asked for): it sits between the two
+            // round page buttons and read too large there.
+            io.github.jacomartins.canyonui.ui.design.PillButton({ state.confirmCategorize = true }, kind = io.github.jacomartins.canyonui.ui.design.ButtonKind.Secondary) {
+                Text(stringResource(R.string.categorize_apps), style = io.github.jacomartins.canyonui.ui.design.ButtonText.copy(fontSize = 14.sp), maxLines = 1)
+                Icon(painterResource(R.drawable.ph_stack), contentDescription = null, modifier = Modifier.size(16.dp))
+            }
         }
         PageIconButton(R.drawable.ph_trash, stringResource(R.string.delete_page), enabled = !isHome && state.pageCount > 1) {
             state.confirmDeletePage = page
@@ -468,8 +473,13 @@ private fun FolderPopup(folder: FolderEntry, state: OverlayState, actions: Overl
                     .oneDepthBorder(cornerRadius = 32.dp)
                     .backdrop(PanelShape),
                 shape = PanelShape,
-                // More see-through than the other panels: the apps float over the glass or blur.
-                color = backdropColor(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = FOLDER_PANEL_ALPHA)),
+                // The folder's colour (its own, else the one from settings), as the tile shows
+                // it, opacity included (asked for: the panel matched no colour choice). With
+                // none, the theme's: more see-through than the other panels, so the apps float
+                // over the glass or blur.
+                color = (folder.color.takeIf { it != 0 } ?: state.folderColorDefault.takeIf { it != 0 })
+                    ?.let { Color(it) }
+                    ?: backdropColor(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = FOLDER_PANEL_ALPHA)),
             ) {
                 Column(
                     Modifier.padding(vertical = Spacing.md),

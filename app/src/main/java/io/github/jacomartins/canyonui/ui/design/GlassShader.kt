@@ -73,10 +73,12 @@ internal object GlassShader {
             // thick glass), wrapping round each corner's curve and fading up the sides, which
             // stay dark. Inside, a soft brighter band above the bottom edge. Screen-blended, so
             // it lightens without washing the colour out.
-            float rim = pow(clamp(1.0 + d / (1.5 * px), 0.0, 1.0), 1.5) * clamp(0.5 - d, 0.0, 1.0);
+            float rim = pow(clamp(1.0 + d / (1.125 * px), 0.0, 1.0), 1.5) * clamp(0.5 - d, 0.0, 1.0);
             float up = clamp(-n.y, 0.0, 1.0);
             float down = clamp(n.y, 0.0, 1.0);
-            float facing = 0.55 * up * up + down * down;
+            // Linear in the normal, so the light eases round each corner instead of ending
+            // sharply where the straight bottom edge meets the curve (asked for).
+            float facing = 0.5 * up + 0.7 * down;
             float light = rim * facing * glint + lens * glint * 0.22 * down;
             c = c + (half3(1.0) - c) * half(clamp(light, 0.0, 1.0));
             return half4(c, 1.0);
